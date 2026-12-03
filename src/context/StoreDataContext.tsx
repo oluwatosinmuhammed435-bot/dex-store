@@ -1,7 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
-  CATEGORIES,
-  PRODUCTS,
   STORE_CONFIG,
   type CategoryItem,
   type Product,
@@ -9,8 +7,9 @@ import {
 } from '../data/storeData';
 import {
   fetchStorefrontCategories,
-  fetchStorefrontProducts,
+  fetchStorefrontProductsWithStatus,
   fetchStoreSettings,
+  resolveWhatsAppDisplay,
 } from '../utils/productService';
 
 interface StoreDataContextValue {
@@ -18,6 +17,7 @@ interface StoreDataContextValue {
   categories: CategoryItem[];
   storeConfig: StoreConfig;
   isLoading: boolean;
+  error: string | null;
   hasLiveProducts: boolean;
   hasLiveCategories: boolean;
   refreshStoreData: () => Promise<void>;
@@ -26,35 +26,44 @@ interface StoreDataContextValue {
 const StoreDataContext = createContext<StoreDataContextValue | undefined>(undefined);
 
 export const StoreDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [products, setProducts] = useState<Product[]>(() =>
-    PRODUCTS.map((p) => ({ ...p, isActive: true, isSample: true }))
-  );
-  const [categories, setCategories] = useState<CategoryItem[]>(() =>
-    CATEGORIES.map((c) => ({ ...c, isActive: true, isSample: true }))
-  );
-  const [storeConfig, setStoreConfig] = useState<StoreConfig>(STORE_CONFIG);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [storeConfig, setStoreConfig] = useState<StoreConfig>(() => ({
+    ...STORE_CONFIG,
+    whatsappDisplayPlaceholder: resolveWhatsAppDisplay(
+      undefined,
+      STORE_CONFIG.whatsappNumber,
+      STORE_CONFIG.whatsappDisplayPlaceholder
+    ),
+    sampleInventoryNotice: '',
+  }));
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [hasLiveProducts, setHasLiveProducts] = useState(false);
   const [hasLiveCategories, setHasLiveCategories] = useState(false);
 
   const refreshStoreData = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
-      const [fetchedProducts, catResult, settingsResult] = await Promise.all([
-        fetchStorefrontProducts(),
+      const [prodResult, catResult, settingsResult] = await Promise.all([
+        fetchStorefrontProductsWithStatus(),
         fetchStorefrontCategories(),
         fetchStoreSettings(),
       ]);
 
-      setProducts(fetchedProducts);
-      setHasLiveProducts(fetchedProducts.some((p) => p.isSample === false));
+      setProducts(prodResult.products);
+      setHasLiveProducts(prodResult.products.length > 0);
 
       setCategories(catResult.categories);
       setHasLiveCategories(catResult.hasLiveCategories);
 
       setStoreConfig(settingsResult.config);
+      setError(prodResult.error || catResult.error || null);
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not load store data';
       console.warn('Error hydrating StoreDataContext:', err);
+      setError(message);
     } finally {
       setIsLoading(false);
     }
@@ -71,6 +80,7 @@ export const StoreDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         categories,
         storeConfig,
         isLoading,
+        error,
         hasLiveProducts,
         hasLiveCategories,
         refreshStoreData,

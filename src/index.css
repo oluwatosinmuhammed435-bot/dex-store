@@ -160,3 +160,25 @@ dialog::backdrop {
 .pb-safe-bottom {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
+
+/* Architectural grid backdrop & surface elevation (/design system tokens) */
+.dex-hero-grid {
+  background-image:
+    linear-gradient(to right, rgb(23 107 69 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(23 107 69 / 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.dex-surface-elevated {
+  background-color: var(--dex-white);
+  border: 1px solid var(--dex-border);
+  box-shadow:
+    0 1px 2px rgb(14 48 33 / 0.04),
+    0 8px 24px -8px rgb(14 48 33 / 0.08);
+}
+
+.dex-display-hero {
+  font-size: clamp(1.85rem, 1.25rem + 2.4vw, 2.9rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}

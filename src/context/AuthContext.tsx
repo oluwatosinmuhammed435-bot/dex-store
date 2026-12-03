@@ -8,6 +8,8 @@ interface AuthContextValue {
   isAdmin: boolean;
   isLoading: boolean;
   isConfigured: boolean;
+  isPasswordRecovery: boolean;
+  clearPasswordRecovery: () => void;
   signInWithEmail: (
     email: string,
     password: string
@@ -22,7 +24,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const configured = isSupabaseConfigured();
+
+  const clearPasswordRecovery = () => setIsPasswordRecovery(false);
 
   useEffect(() => {
     let mounted = true;
@@ -95,8 +100,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     initializeAuth();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, newSession) => {
       if (!mounted) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      } else if (event === 'SIGNED_OUT') {
+        setIsPasswordRecovery(false);
+      }
       await verifyAndSetSession(newSession);
     });
 
@@ -176,6 +186,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setSession(null);
       setIsAdmin(false);
+      setIsPasswordRecovery(false);
       setIsLoading(false);
     }
   };
@@ -188,6 +199,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAdmin,
         isLoading,
         isConfigured: configured,
+        isPasswordRecovery,
+        clearPasswordRecovery,
         signInWithEmail,
         signOut,
       }}

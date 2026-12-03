@@ -252,6 +252,16 @@ export function buildWhatsAppOrderUrl(
 }
 
 /**
+ * Checks whether a WhatsApp number is a valid non-placeholder business line.
+ */
+export function isValidWhatsAppNumber(phone: string): boolean {
+  const clean = (phone || '').replace(/[^0-9]/g, '');
+  if (clean.length < 7) return false;
+  if (/^2340+$/.test(clean) || /^0+$/.test(clean)) return false;
+  return true;
+}
+
+/**
  * Generates a general customer enquiry WhatsApp click-to-chat URL.
  */
 export function buildWhatsAppGeneralUrl(

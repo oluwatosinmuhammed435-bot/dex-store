@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Plus,
   Pencil,
@@ -7,6 +8,8 @@ import {
   Image as ImageIcon,
   Loader2,
   AlertCircle,
+  Package,
+  ArrowUpRight,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { compressImage } from '../../utils/imageOptimizer';
@@ -14,20 +17,27 @@ import { extractStorageObjectPath } from '../../utils/productService';
 import { ProductImage } from '../../components/ProductImage';
 import { useStoreData } from '../../context/StoreDataContext';
 import { useToast } from '../../context/ToastContext';
-import { Badge, BottomSheetModal, Button, Input, Skeleton } from '../../components/ui';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { Badge, BottomSheetModal, Button, Input, Skeleton, Textarea } from '../../components/ui';
 
 export interface CategoryRecord {
   id: string;
   name: string;
   slug: string;
+  short_description?: string | null;
+  editorial_summary?: string | null;
+  highlights?: string[] | null;
   image_url: string | null;
   is_active: boolean;
   created_at?: string;
+  updated_at?: string | null;
 }
 
 export const AdminCategories: React.FC = () => {
-  const { refreshStoreData } = useStoreData();
+  const { storeConfig, refreshStoreData } = useStoreData();
   const { showToast } = useToast();
+
+  useDocumentTitle('Manage Categories', storeConfig.brandName);
 
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [productCountsByCat, setProductCountsByCat] = useState<Record<string, number>>({});
@@ -39,6 +49,9 @@ export const AdminCategories: React.FC = () => {
   const [editingCategory, setEditingCategory] = useState<CategoryRecord | null>(null);
   const [formName, setFormName] = useState('');
   const [formSlug, setFormSlug] = useState('');
+  const [formShortDescription, setFormShortDescription] = useState('');
+  const [formEditorialSummary, setFormEditorialSummary] = useState('');
+  const [formHighlightsText, setFormHighlightsText] = useState('');
   const [formIsActive, setFormIsActive] = useState(true);
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [optimizedBlob, setOptimizedBlob] = useState<Blob | null>(null);
@@ -102,6 +115,9 @@ export const AdminCategories: React.FC = () => {
     setEditingCategory(null);
     setFormName('');
     setFormSlug('');
+    setFormShortDescription('');
+    setFormEditorialSummary('');
+    setFormHighlightsText('');
     setFormIsActive(true);
     setSelectedImageFile(null);
     setOptimizedBlob(null);
@@ -118,6 +134,9 @@ export const AdminCategories: React.FC = () => {
     setEditingCategory(cat);
     setFormName(cat.name);
     setFormSlug(cat.slug);
+    setFormShortDescription(cat.short_description || '');
+    setFormEditorialSummary(cat.editorial_summary || '');
+    setFormHighlightsText(Array.isArray(cat.highlights) ? cat.highlights.join(', ') : '');
     setFormIsActive(cat.is_active);
     setSelectedImageFile(null);
     setOptimizedBlob(null);
@@ -209,14 +228,24 @@ export const AdminCategories: React.FC = () => {
 
       setSubmitStatus(editingCategory ? 'Updating category in Supabase…' : 'Saving new category…');
 
+      const highlightsArray = formHighlightsText
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
+      const nowIso = new Date().toISOString();
+
       if (editingCategory) {
         const { data: updatedCat, error } = await supabase
           .from('categories')
           .update({
             name: formName.trim(),
             slug: formSlug.trim(),
+            short_description: formShortDescription.trim(),
+            editorial_summary: formEditorialSummary.trim(),
+            highlights: highlightsArray,
             image_url: finalImageUrl,
             is_active: formIsActive,
+            updated_at: nowIso,
           })
           .eq('id', editingCategory.id)
           .select('id')
@@ -244,8 +273,12 @@ export const AdminCategories: React.FC = () => {
         const { error } = await supabase.from('categories').insert({
           name: formName.trim(),
           slug: formSlug.trim(),
+          short_description: formShortDescription.trim(),
+          editorial_summary: formEditorialSummary.trim(),
+          highlights: highlightsArray,
           image_url: finalImageUrl,
           is_active: formIsActive,
+          updated_at: nowIso,
         });
 
         if (error) {
@@ -359,7 +392,7 @@ export const AdminCategories: React.FC = () => {
             Categories
           </h1>
           <p className="text-xs sm:text-sm text-[#5C6B62] mt-0.5">
-            Create and manage customer-facing store departments in Supabase.
+            Create and manage store categories and organize products under each department.
           </p>
         </div>
         <Button
@@ -392,7 +425,7 @@ export const AdminCategories: React.FC = () => {
         <div className="bg-[#FFFFFF] rounded-2xl border border-[#E2EAE5] p-8 text-center space-y-3">
           <p className="text-sm font-bold text-[#17231C]">No categories created yet</p>
           <p className="text-xs text-[#5C6B62] max-w-md mx-auto">
-            Create your first category (e.g., Car Parts, Toy Cars, Other Products) so you can assign new products to it.
+            Create your first category (e.g., Clothing, Shoes, Bags &amp; Accessories) so you can assign new products to it.
           </p>
           <div className="pt-1">
             <Button variant="primary" onClick={openCreateModal} leftIcon={<Plus className="w-4 h-4" />}>
@@ -435,16 +468,36 @@ export const AdminCategories: React.FC = () => {
                   <div className="flex items-center gap-2 mt-1 text-xs text-[#5C6B62]">
                     <span className="font-mono-num">/{cat.slug}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{productCountsByCat[cat.id] || 0} products</span>
+                    <Link
+                      to={`/admin/products?category=${cat.id}`}
+                      className="inline-flex items-center gap-1 font-semibold text-[#176B45] hover:underline"
+                    >
+                      <span>{productCountsByCat[cat.id] || 0} products</span>
+                      <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                    </Link>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-2.5 border-t border-[#E2EAE5]">
+              <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-[#E2EAE5]">
+                <Link
+                  to={`/admin/products?category=${cat.id}`}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#EAF5EE] text-[#123D2A] border border-[#C6E5D2] text-xs font-semibold min-h-[40px] dex-press"
+                >
+                  <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Products ({productCountsByCat[cat.id] || 0})</span>
+                </Link>
+                <Link
+                  to={`/admin/products/new?category=${cat.id}`}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#C6E5D2] text-[#176B45] hover:bg-[#EAF5EE] text-xs font-semibold min-h-[40px] dex-press"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Add Product</span>
+                </Link>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="flex-1 min-h-[40px]"
+                  className="min-h-[40px]"
                   onClick={() => openEditModal(cat)}
                   leftIcon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
                 >
@@ -500,14 +553,28 @@ export const AdminCategories: React.FC = () => {
                           aspectClassName="aspect-square"
                         />
                       </div>
-                      <span className="text-sm font-semibold text-[#17231C]">{cat.name}</span>
+                      <div className="min-w-0">
+                        <span className="text-sm font-semibold text-[#17231C] block">{cat.name}</span>
+                        {cat.short_description && (
+                          <span className="text-[11px] text-[#5C6B62] truncate max-w-xs block">
+                            {cat.short_description}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </td>
                   <td className="px-4 py-3 text-xs text-[#5C6B62] font-mono-num">
                     /{cat.slug}
                   </td>
-                  <td className="px-4 py-3 text-xs text-[#5C6B62] font-mono-num font-semibold">
-                    {productCountsByCat[cat.id] || 0}
+                  <td className="px-4 py-3">
+                    <Link
+                      to={`/admin/products?category=${cat.id}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EAF5EE] text-[#123D2A] hover:bg-[#D9F0E2] text-xs font-semibold font-mono-num transition-colors"
+                      title={`View products under ${cat.name}`}
+                    >
+                      <span>{productCountsByCat[cat.id] || 0} products</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#176B45]" aria-hidden="true" />
+                    </Link>
                   </td>
                   <td className="px-4 py-3">
                     <button
@@ -523,6 +590,14 @@ export const AdminCategories: React.FC = () => {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1.5">
+                      <Link
+                        to={`/admin/products/new?category=${cat.id}`}
+                        className="p-2 text-[#176B45] hover:bg-[#EAF5EE] rounded-lg transition-colors"
+                        title={`Add product in ${cat.name}`}
+                        aria-label={`Add product in ${cat.name}`}
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </Link>
                       <button
                         type="button"
                         onClick={() => openEditModal(cat)}
@@ -572,7 +647,7 @@ export const AdminCategories: React.FC = () => {
             requiredMark
             value={formName}
             onChange={(e) => handleNameChange(e.target.value)}
-            placeholder="e.g. Car Parts"
+            placeholder="e.g. Clothing"
           />
 
           <Input
@@ -581,8 +656,32 @@ export const AdminCategories: React.FC = () => {
             requiredMark
             value={formSlug}
             onChange={(e) => setFormSlug(e.target.value)}
-            placeholder="e.g. car-parts"
+            placeholder="e.g. clothing"
             className="font-mono-num"
+          />
+
+          <Textarea
+            label="Short Description"
+            rows={2}
+            value={formShortDescription}
+            onChange={(e) => setFormShortDescription(e.target.value)}
+            placeholder="Brief 1–2 sentence overview shown on homepage department cards…"
+          />
+
+          <Textarea
+            label="Department Summary"
+            rows={2}
+            value={formEditorialSummary}
+            onChange={(e) => setFormEditorialSummary(e.target.value)}
+            placeholder="Longer summary shown on the Categories directory page…"
+          />
+
+          <Input
+            label="Highlights (Optional)"
+            value={formHighlightsText}
+            onChange={(e) => setFormHighlightsText(e.target.value)}
+            placeholder="e.g. Linen Shirts, Leather Sneakers, Everyday Bags"
+            helperText="Comma-separated highlights displayed as tags on the Categories page."
           />
 
           {/* Image Upload */}

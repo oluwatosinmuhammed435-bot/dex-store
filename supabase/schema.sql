@@ -10,11 +10,16 @@
 -- 5. Regular authenticated users (customers) CANNOT manage store data.
 -- 6. Hardened `SECURITY DEFINER` with fixed `search_path = ''` (empty search path).
 -- 7. All policy statements use `DROP POLICY IF EXISTS` for safe re-execution.
--- 8. Table creation and seeds are idempotent (no data loss on re-runs).
+-- 8. Table creation and settings initialization are idempotent (zero fake data).
 -- ==============================================================================
 
--- Enable UUID extension if not already enabled
-create extension if not exists "uuid-ossp";
+-- Ensure gen_random_uuid() is available (built-in on PostgreSQL 13+)
+do $$
+begin
+  if not exists (select 1 from pg_proc where proname = 'gen_random_uuid') then
+    create extension if not exists pgcrypto;
+  end if;
+end $$;
 
 -- ==============================================================================
 -- 1. Helper Function: public.is_admin()
@@ -22,7 +27,7 @@ create extension if not exists "uuid-ossp";
 -- CRITICAL SECURITY RULES:
 -- a) Evaluates `app_metadata`, NEVER `user_metadata` (prevents self-escalation).
 -- b) Explicitly sets `search_path = ''` with fully schema-qualified functions.
--- c) Uses safe text membership for boolean flags (prevents casting crashes).
+-- c) Handles case-insensitive role/is_admin checks safely.
 -- ==============================================================================
 create or replace function public.is_admin()
 returns boolean
@@ -32,15 +37,16 @@ set search_path = ''
 stable
 as $$
   select coalesce(
-    (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin' or
+    lower(trim(coalesce(auth.jwt() -> 'app_metadata' ->> 'role', ''))) = 'admin' or
     (auth.jwt() -> 'app_metadata' -> 'roles') ? 'admin' or
-    (auth.jwt() -> 'app_metadata' ->> 'is_admin') in ('true', 't', '1'),
+    lower(trim(coalesce(auth.jwt() -> 'app_metadata' ->> 'roles', ''))) = 'admin' or
+    lower(trim(coalesce(auth.jwt() -> 'app_metadata' ->> 'is_admin', ''))) in ('true', 't', '1'),
     false
   );
 $$;
 
 -- Restrict function execution permissions
-revoke all on function public.is_admin() from public;
+revoke all on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 
 -- ==============================================================================
@@ -58,6 +64,10 @@ create table if not exists public.categories (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create index if not exists idx_categories_active_name
+  on public.categories (name)
+  where is_active = true;
 
 -- Enable RLS
 alter table public.categories enable row level security;
@@ -111,22 +121,30 @@ create table if not exists public.products (
   slug text unique not null,
   reference text unique not null,
   name text not null,
-  category_id uuid references public.categories(id) on delete restrict,
+  category_id uuid not null references public.categories(id) on delete restrict,
   price_ngn numeric not null check (price_ngn >= 0),
   availability text not null default 'In Stock' check (availability in ('In Stock', 'Available on Order', 'Out of Stock')),
-  stock integer not null default 0 check (stock >= 0),
+  stock_quantity integer not null default 0 check (stock_quantity >= 0),
   featured boolean not null default false,
   recently_added boolean not null default false,
   is_active boolean not null default true,
   created_at_order integer not null default 0,
   short_description text not null default '',
   description text not null default '',
-  image_url text not null,
+  image_url text not null default '',
   gallery jsonb not null default '[]'::jsonb,
-  specifications jsonb not null default '[]'::jsonb,
+  specifications jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create index if not exists idx_products_active_created_at
+  on public.products (created_at desc)
+  where is_active = true;
+
+create index if not exists idx_products_category_active
+  on public.products (category_id)
+  where is_active = true;
 
 -- Enable RLS
 alter table public.products enable row level security;
@@ -178,9 +196,9 @@ create policy "Admins can delete products"
 create table if not exists public.store_settings (
   id text primary key default 'singleton' check (id = 'singleton'),
   brand_name text not null default 'DEX STORES',
-  tagline text not null default 'Precision Automotive Parts, Scale Models & Essential Equipment',
+  tagline text not null default 'Curated Clothing, Footwear, Bags & Fashion Accessories',
   whatsapp_number text not null default '2340000000000',
-  whatsapp_display text not null default '+234 (000) 000-0000',
+  whatsapp_display text not null default '',
   email text not null default 'enquiries@dexstores.example',
   address text not null default 'Commercial Trade Corridor, Lagos, Nigeria',
   business_hours text not null default 'Monday – Saturday, 8:30 AM – 6:00 PM WAT',
@@ -231,13 +249,13 @@ insert into public.store_settings (
 values (
   'singleton',
   'DEX STORES',
-  'Precision Automotive Parts, Scale Models & Essential Equipment',
+  'Curated Clothing, Footwear, Bags & Fashion Accessories',
   '2340000000000',
-  '+234 (000) 000-0000 (Configurable Business Line)',
-  'enquiries@dexstores.example (Placeholder)',
-  'Commercial Trade Corridor, Lagos, Nigeria (Address Placeholder)',
+  '',
+  'enquiries@dexstores.example',
+  'Commercial Trade Corridor, Lagos, Nigeria',
   'Monday – Saturday, 8:30 AM – 6:00 PM WAT',
-  'Demonstration Catalogue Notice: The products and prices displayed below are sample items illustrating the DEX STORES storefront architecture prior to live inventory connection.'
+  ''
 )
 on conflict (id) do nothing;
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Pencil,
   Trash2,
@@ -9,18 +9,20 @@ import {
   SlidersHorizontal,
   Eye,
   EyeOff,
+  X,
 } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
 import { type AvailabilityStatus, type Product } from '../../data/storeData';
 import { formatNaira } from '../../utils/catalogue';
 import {
   fetchAdminProductsList,
   deleteProductRecord,
   updateProductRecord,
-  fetchStorefrontCategories,
 } from '../../utils/productService';
 import { ProductImage } from '../../components/ProductImage';
 import { useStoreData } from '../../context/StoreDataContext';
 import { useToast } from '../../context/ToastContext';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   Badge,
   BottomSheetModal,
@@ -34,19 +36,25 @@ import {
 type StatusTab = 'all' | 'published' | 'drafts';
 
 export const AdminProducts: React.FC = () => {
-  const { refreshStoreData } = useStoreData();
+  const { storeConfig, refreshStoreData } = useStoreData();
   const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useDocumentTitle('Manage Products', storeConfig.brandName);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [hasLiveProducts, setHasLiveProducts] = useState(false);
-  const [categoriesList, setCategoriesList] = useState<Array<{ id: string; name: string; slug: string }>>([]);
+  const [categoriesList, setCategoriesList] = useState<
+    Array<{ id: string; name: string; slug: string; is_active?: boolean }>
+  >([]);
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get('category') || '');
   const [statusTab, setStatusTab] = useState<StatusTab>('all');
   const [isLoading, setIsLoading] = useState(true);
 
   // Quick-Edit Bottom Sheet state
   const [quickEditProduct, setQuickEditProduct] = useState<Product | null>(null);
+  const [editCategoryId, setEditCategoryId] = useState('');
   const [editPrice, setEditPrice] = useState('');
   const [editStock, setEditStock] = useState('');
   const [editAvailability, setEditAvailability] = useState<AvailabilityStatus>('In Stock');
@@ -63,11 +71,13 @@ export const AdminProducts: React.FC = () => {
     try {
       const [{ liveProducts, allProducts }, catRes] = await Promise.all([
         fetchAdminProductsList(),
-        fetchStorefrontCategories(),
+        supabase.from('categories').select('id, name, slug, is_active').order('name'),
       ]);
       setHasLiveProducts(liveProducts.length > 0);
       setProducts(allProducts);
-      setCategoriesList(catRes.hasLiveCategories ? catRes.categories : []);
+      if (!catRes.error && catRes.data) {
+        setCategoriesList(catRes.data);
+      }
     } catch (err) {
       console.warn('Error loading admin products:', err);
     } finally {
@@ -79,8 +89,38 @@ export const AdminProducts: React.FC = () => {
     loadProducts();
   }, []);
 
+  useEffect(() => {
+    const paramCat = searchParams.get('category') || '';
+    if (!paramCat) {
+      setCategoryFilter('');
+      return;
+    }
+    const matched = categoriesList.find(
+      (c) => c.id === paramCat || c.slug === paramCat || c.name === paramCat
+    );
+    setCategoryFilter(matched ? matched.id : paramCat);
+  }, [searchParams, categoriesList]);
+
+  const handleCategoryFilterChange = (val: string) => {
+    setCategoryFilter(val);
+    const next = new URLSearchParams(searchParams);
+    if (val) {
+      next.set('category', val);
+    } else {
+      next.delete('category');
+    }
+    setSearchParams(next, { replace: true });
+  };
+
   const openQuickEdit = (product: Product) => {
+    const matchedCat = categoriesList.find(
+      (c) =>
+        c.id === product.categoryId ||
+        c.slug === product.categorySlug ||
+        c.name === product.category
+    );
     setQuickEditProduct(product);
+    setEditCategoryId(product.categoryId || matchedCat?.id || '');
     setEditPrice(String(product.priceNgn));
     setEditStock(String(product.stockQuantity ?? 0));
     setEditAvailability(product.availability);
@@ -91,6 +131,15 @@ export const AdminProducts: React.FC = () => {
   const handleSaveQuickEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickEditProduct) return;
+
+    if (!editCategoryId) {
+      showToast({
+        variant: 'error',
+        title: 'Category required',
+        description: 'Every product must belong to a category.',
+      });
+      return;
+    }
 
     const parsedPrice = Number(editPrice);
     const parsedStock = Number(editStock);
@@ -103,20 +152,11 @@ export const AdminProducts: React.FC = () => {
       return;
     }
 
-    if (quickEditProduct.isSample) {
-      showToast({
-        variant: 'info',
-        title: 'Sample preview item',
-        description: 'Create a real product to persist changes to Supabase.',
-      });
-      setQuickEditProduct(null);
-      return;
-    }
-
     setIsSavingQuickEdit(true);
     const res = await updateProductRecord(
       quickEditProduct.id,
       {
+        category_id: editCategoryId,
         price_ngn: parsedPrice,
         stock_quantity: parsedStock,
         availability: editAvailability,
@@ -136,11 +176,15 @@ export const AdminProducts: React.FC = () => {
       return;
     }
 
+    const nextCat = categoriesList.find((c) => c.id === editCategoryId);
     setProducts((prev) =>
       prev.map((p) =>
         p.id === quickEditProduct.id
           ? {
             ...p,
+            categoryId: editCategoryId,
+            category: nextCat?.name ?? p.category,
+            categorySlug: nextCat?.slug ?? p.categorySlug,
             priceNgn: parsedPrice,
             stockQuantity: parsedStock,
             availability: editAvailability,
@@ -161,15 +205,6 @@ export const AdminProducts: React.FC = () => {
   };
 
   const handleTogglePublished = async (product: Product) => {
-    if (product.isSample) {
-      showToast({
-        variant: 'info',
-        title: 'Sample catalogue item',
-        description: 'Publish toggle applies to live database products.',
-      });
-      return;
-    }
-
     const nextActive = product.isActive === false;
     const res = await updateProductRecord(
       product.id,
@@ -201,12 +236,6 @@ export const AdminProducts: React.FC = () => {
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
-    if (deleteTarget.isSample) {
-      setProducts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
-      showToast({ variant: 'info', title: `Removed sample item from view` });
-      setDeleteTarget(null);
-      return;
-    }
 
     setIsDeleting(true);
     const urls = [deleteTarget.image, ...deleteTarget.gallery.map((g) => g.url)].filter(Boolean);
@@ -224,6 +253,13 @@ export const AdminProducts: React.FC = () => {
     refreshStoreData();
   };
 
+  const activeCategory = categoriesList.find(
+    (c) => c.id === categoryFilter || c.slug === categoryFilter || c.name === categoryFilter
+  );
+  const newProductHref = activeCategory
+    ? `/admin/products/new?category=${encodeURIComponent(activeCategory.id)}`
+    : '/admin/products/new';
+
   const filtered = products.filter((p) => {
     const query = search.toLowerCase().trim();
     const matchesSearch =
@@ -232,7 +268,11 @@ export const AdminProducts: React.FC = () => {
       p.reference?.toLowerCase().includes(query) ||
       p.category?.toLowerCase().includes(query);
 
-    const matchesCategory = categoryFilter ? p.category === categoryFilter : true;
+    const matchesCategory = categoryFilter
+      ? p.categoryId === categoryFilter ||
+        p.category === categoryFilter ||
+        p.categorySlug === categoryFilter
+      : true;
 
     const isPublished = p.isActive !== false;
     const matchesStatus =
@@ -262,7 +302,7 @@ export const AdminProducts: React.FC = () => {
         </div>
 
         <Link
-          to="/admin/products/new"
+          to={newProductHref}
           className="inline-flex items-center justify-center gap-2 bg-[#176B45] hover:bg-[#123D2A] text-[#FFFFFF] font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xs min-h-[44px] w-full sm:w-auto dex-press"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -307,20 +347,37 @@ export const AdminProducts: React.FC = () => {
 
           <div className="w-full sm:w-56 shrink-0">
             <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              value={activeCategory ? activeCategory.id : categoryFilter}
+              onChange={(e) => handleCategoryFilterChange(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-[#F7FAF8] border border-[#E2EAE5] rounded-xl focus:outline-none focus:border-[#176B45] text-xs sm:text-sm min-h-[44px]"
               aria-label="Filter products by category"
             >
               <option value="">All Categories</option>
               {categoriesList.map((cat) => (
-                <option key={cat.id || cat.slug} value={cat.name}>
+                <option key={cat.id || cat.slug} value={cat.id}>
                   {cat.name}
+                  {cat.is_active === false ? ' (Inactive)' : ''}
                 </option>
               ))}
             </select>
           </div>
         </div>
+
+        {activeCategory && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#EAF5EE] border border-[#C6E5D2] text-xs text-[#123D2A]">
+            <span>
+              Viewing products under <strong className="font-bold">{activeCategory.name}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => handleCategoryFilterChange('')}
+              className="inline-flex items-center gap-1 font-semibold text-[#176B45] hover:text-[#123D2A] hover:underline"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Clear</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Loading Skeletons */}
@@ -370,7 +427,7 @@ export const AdminProducts: React.FC = () => {
                         {formatNaira(product.priceNgn)}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        {typeof product.stockQuantity === 'number' && !product.isSample && (
+                        {typeof product.stockQuantity === 'number' && (
                           <span className="text-[10px] font-mono-num font-semibold text-[#5C6B62] bg-[#F7FAF8] px-2 py-0.5 rounded-full border border-[#E2EAE5]">
                             Qty: {product.stockQuantity}
                           </span>
@@ -395,24 +452,13 @@ export const AdminProducts: React.FC = () => {
                     <span>Quick</span>
                   </button>
 
-                  {!product.isSample ? (
-                    <Link
-                      to={`/admin/products/${product.id}/edit`}
-                      className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#E2EAE5] text-[#17231C] hover:bg-[#F7FAF8] text-[11px] font-semibold min-h-[40px] dex-press"
-                    >
-                      <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Edit</span>
-                    </Link>
-                  ) : (
-                    <Link
-                      to={`/product/${product.slug}`}
-                      target="_blank"
-                      className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#E2EAE5] text-[#5C6B62] hover:bg-[#F7FAF8] text-[11px] font-semibold min-h-[40px] dex-press"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>View</span>
-                    </Link>
-                  )}
+                  <Link
+                    to={`/admin/products/${product.id}/edit`}
+                    className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#E2EAE5] text-[#17231C] hover:bg-[#F7FAF8] text-[11px] font-semibold min-h-[40px] dex-press"
+                  >
+                    <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Edit</span>
+                  </Link>
 
                   <button
                     type="button"
@@ -452,14 +498,18 @@ export const AdminProducts: React.FC = () => {
                   ? 'Publish your first real product with WebP optimization and inventory tracking.'
                   : 'Adjust your search or category filter, or add a new product.'}
               </p>
-              {products.length === 0 && (
+              {(products.length === 0 || activeCategory) && (
                 <div className="pt-1">
                   <Link
-                    to="/admin/products/new"
+                    to={newProductHref}
                     className="inline-flex items-center justify-center gap-2 bg-[#176B45] hover:bg-[#123D2A] text-[#FFFFFF] font-semibold text-xs px-4 py-2.5 rounded-xl min-h-[40px] dex-press"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
-                    <span>Add First Product</span>
+                    <span>
+                      {activeCategory
+                        ? `Add Product to ${activeCategory.name}`
+                        : 'Add First Product'}
+                    </span>
                   </Link>
                 </div>
               )}
@@ -529,7 +579,7 @@ export const AdminProducts: React.FC = () => {
                         <Badge variant={getAvailabilityBadgeVariant(product.availability)} dot>
                           {product.availability}
                         </Badge>
-                        {typeof product.stockQuantity === 'number' && !product.isSample && (
+                        {typeof product.stockQuantity === 'number' && (
                           <span className="text-xs font-mono-num text-[#5C6B62]">
                             ({product.stockQuantity})
                           </span>
@@ -558,15 +608,13 @@ export const AdminProducts: React.FC = () => {
                         >
                           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        {!product.isSample && (
-                          <Link
-                            to={`/admin/products/${product.id}/edit`}
-                            className="p-2 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-lg transition-colors"
-                            title="Full edit"
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                          </Link>
-                        )}
+                        <Link
+                          to={`/admin/products/${product.id}/edit`}
+                          className="p-2 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-lg transition-colors"
+                          title="Full edit"
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </Link>
                         <Link
                           to={`/product/${product.slug}`}
                           target="_blank"
@@ -597,14 +645,18 @@ export const AdminProducts: React.FC = () => {
                         ? 'No live products published in Supabase yet.'
                         : 'No products found matching your filters.'}
                     </p>
-                    {products.length === 0 && (
+                    {(products.length === 0 || activeCategory) && (
                       <div>
                         <Link
-                          to="/admin/products/new"
+                          to={newProductHref}
                           className="inline-flex items-center justify-center gap-2 bg-[#176B45] hover:bg-[#123D2A] text-[#FFFFFF] font-semibold text-xs px-4 py-2 rounded-xl min-h-[38px] dex-press"
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Add First Product</span>
+                          <span>
+                            {activeCategory
+                              ? `Add Product to ${activeCategory.name}`
+                              : 'Add First Product'}
+                          </span>
                         </Link>
                       </div>
                     )}
@@ -624,6 +676,22 @@ export const AdminProducts: React.FC = () => {
         subtitle={quickEditProduct?.name}
       >
         <form onSubmit={handleSaveQuickEdit} className="space-y-4">
+          <Select
+            label="Category"
+            required
+            requiredMark
+            value={editCategoryId}
+            onChange={(e) => setEditCategoryId(e.target.value)}
+          >
+            <option value="">Select category…</option>
+            {categoriesList.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+                {cat.is_active === false ? ' (Inactive)' : ''}
+              </option>
+            ))}
+          </Select>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Input
               label="Price (₦)"
@@ -678,7 +746,7 @@ export const AdminProducts: React.FC = () => {
           </div>
 
           <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-4 border-t border-[#E2EAE5]">
-            {quickEditProduct && !quickEditProduct.isSample && (
+            {quickEditProduct && (
               <Link
                 to={`/admin/products/${quickEditProduct.id}/edit`}
                 onClick={() => setQuickEditProduct(null)}

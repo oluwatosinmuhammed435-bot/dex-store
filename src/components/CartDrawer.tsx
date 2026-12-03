@@ -5,6 +5,7 @@ import { ArrowRight, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from '
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
 import { buildWhatsAppCartOrderUrl, formatNaira } from '../utils/catalogue';
+import { getMaxOrderQuantity } from '../utils/productService';
 import { ProductImage } from './ProductImage';
 
 export const CartDrawer: React.FC = () => {
@@ -97,7 +98,7 @@ export const CartDrawer: React.FC = () => {
                         Your cart is currently empty
                       </p>
                       <p className="text-xs text-[#5C6B62] max-w-xs">
-                        Browse car parts, scale model cars, and equipment to add items to your cart.
+                        Browse clothing, shoes, bags, and accessories to add items to your cart.
                       </p>
                     </div>
                     <Link
@@ -184,9 +185,15 @@ export const CartDrawer: React.FC = () => {
                                   </span>
                                   <button
                                     type="button"
-                                    onClick={() => updateQuantity(product.id, quantity + 1)}
+                                    disabled={quantity >= getMaxOrderQuantity(product)}
+                                    onClick={() =>
+                                      updateQuantity(
+                                        product.id,
+                                        Math.min(getMaxOrderQuantity(product), quantity + 1)
+                                      )
+                                    }
                                     aria-label={`Increase quantity of ${product.name}`}
-                                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#17231C] hover:bg-[#EAF5EE] dex-press"
+                                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#17231C] hover:bg-[#EAF5EE] disabled:opacity-40 dex-press"
                                   >
                                     <Plus className="w-3 h-3" aria-hidden="true" />
                                   </button>

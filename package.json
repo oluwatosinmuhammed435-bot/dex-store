@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test src/lib/supabase.test.ts src/utils/catalogue.test.ts src/utils/imageOptimizer.test.ts src/utils/productService.test.ts src/pages/admin/ProductForm.test.ts supabase/tests/initialize_store_settings.test.ts supabase/tests/customer_backend.test.ts supabase/tests/admin_backend.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

@@ -21,6 +21,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useStoreData } from '../../context/StoreDataContext';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { ProductImage } from '../../components/ProductImage';
 import { Badge, Card, Skeleton, getAvailabilityBadgeVariant } from '../../components/ui';
 
@@ -52,7 +53,9 @@ const StatCard: React.FC<{
 
 export const AdminDashboard: React.FC = () => {
   const { isAdmin } = useAuth();
-  const { refreshStoreData } = useStoreData();
+  const { storeConfig, refreshStoreData } = useStoreData();
+
+  useDocumentTitle('Admin Dashboard', storeConfig.brandName);
   const [products, setProducts] = useState<Product[]>([]);
   const [hasLiveProducts, setHasLiveProducts] = useState(false);
   const [categoriesCount, setCategoriesCount] = useState<number>(0);
@@ -205,7 +208,7 @@ export const AdminDashboard: React.FC = () => {
             <div>
               <h2 className="text-sm font-bold text-[#123D2A]">Store Launch Checklist</h2>
               <p className="text-xs text-[#5C6B62]">
-                Complete these steps to replace storefront demonstration items with your live inventory.
+                Complete these steps to configure your store desk and publish your live fashion catalogue.
               </p>
             </div>
           </div>
@@ -285,7 +288,7 @@ export const AdminDashboard: React.FC = () => {
           <Card className="p-6 text-center space-y-2 border-dashed border-[#C6E5D2] bg-[#F7FAF8]">
             <p className="text-sm font-semibold text-[#17231C]">No live products published yet</p>
             <p className="text-xs text-[#5C6B62]">
-              Create your first product to replace the storefront sample catalogue with live Supabase inventory.
+              Create your first product to start displaying live items on your storefront.
             </p>
           </Card>
         ) : (
@@ -322,16 +325,14 @@ export const AdminDashboard: React.FC = () => {
                     </Badge>
 
                     <div className="flex items-center gap-1.5">
-                      {!p.isSample && (
-                        <Link
-                          to={`/admin/products/${p.id}/edit`}
-                          className="p-1.5 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-lg transition-colors"
-                          title="Edit product"
-                          aria-label={`Edit ${p.name}`}
-                        >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      )}
+                      <Link
+                        to={`/admin/products/${p.id}/edit`}
+                        className="p-1.5 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-lg transition-colors"
+                        title="Edit product"
+                        aria-label={`Edit ${p.name}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
                       <Link
                         to={`/product/${p.slug}`}
                         target="_blank"

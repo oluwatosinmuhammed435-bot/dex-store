@@ -1,29 +1,49 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowRight, CheckCircle2, MessageCircle, ShoppingBag, Sparkles } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  MessageCircle,
+  PackageOpen,
+  RotateCcw,
+  ShoppingBag,
+  Sparkles,
+} from 'lucide-react';
 import { HERO_SHOWCASE_IMAGE, PROMOTIONAL_BANNER, type Product } from '../data/storeData';
 import { CategoryCard } from '../components/CategoryCard';
 import { ProductCard } from '../components/ProductCard';
 import { ProductImage } from '../components/ProductImage';
 import { ProductCarouselRail } from '../components/ProductCarouselRail';
 import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
-import { ProductCardSkeleton } from '../components/ui';
+import { Button, EmptyState, ProductCardSkeleton, Skeleton } from '../components/ui';
 import { buildWhatsAppGeneralUrl } from '../utils/catalogue';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export const HomePage: React.FC = () => {
   const { openCartDrawer, totalItems } = useCart();
-  const { products, categories, storeConfig, isLoading, hasLiveProducts } = useStoreData();
+  const {
+    products,
+    categories,
+    storeConfig,
+    isLoading,
+    error: storeError,
+    hasLiveProducts,
+    refreshStoreData,
+  } = useStoreData();
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+
+  useDocumentTitle('', storeConfig.brandName);
 
   const featuredProducts = products.filter((p) => p.featured);
   const recentlyAddedProducts = [...products].sort(
     (a, b) => b.createdAtOrder - a.createdAtOrder
   );
 
-  // Build up to 2 dynamic department rails from live or sample categories that currently contain products
+  // Build up to 2 dynamic department rails from active categories that contain products
   const dynamicCategoryRails = categories
     .map((cat) => ({
       category: cat,
@@ -32,16 +52,21 @@ export const HomePage: React.FC = () => {
     .filter((entry) => entry.items.length > 0)
     .slice(0, 2);
 
+  const generalWhatsAppUrl = buildWhatsAppGeneralUrl(
+    `Hello ${storeConfig.brandName}, I have an enquiry regarding your product catalogue.`,
+    storeConfig.whatsappNumber
+  );
+
   const trustPillars = [
     {
-      index: '01. Verified Hardware',
+      index: '01. Quality Materials',
       description:
-        'Each automotive replacement component, scale model, and utility tool is selected with clear specifications and part references.',
+        'Each garment, pair of shoes, bag, and accessory is selected for dependable stitching, clean finish, and everyday durability.',
     },
     {
-      index: '02. Transparent Fitment',
+      index: '02. Clear Sizing & Details',
       description:
-        'Detailed product descriptions, high-resolution imagery, and pre-order guidance help you confirm compatibility before ordering.',
+        'Detailed measurements, material notes, and clear product photography help you confirm fit and style before ordering.',
     },
     {
       index: '03. Instant Cart & WhatsApp',
@@ -51,7 +76,7 @@ export const HomePage: React.FC = () => {
     {
       index: '04. Dedicated Order Desk',
       description:
-        'Responsive communication via WhatsApp for live stock confirmation, dispatch scheduling, and order updates.',
+        'Responsive communication via WhatsApp for live size checks, stock confirmation, and dispatch updates.',
     },
   ];
 
@@ -63,29 +88,34 @@ export const HomePage: React.FC = () => {
         onClose={() => setQuickViewProduct(null)}
       />
 
-      {/* 1. PREMIUM HERO SECTION */}
-      <section className="bg-gradient-to-b from-[#EFF8F2] via-[#F7FAF8] to-[#FFFFFF] border-b border-[#E2EAE5]">
-        <div className="max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-12 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
+      {/* 1. HERO SECTION */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#EFF8F2] via-[#F7FAF8] to-[#FFFFFF] border-b border-[#E2EAE5]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 dex-hero-grid [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_78%)]"
+        />
+
+        <div className="relative max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-9 lg:gap-12 items-center">
             {/* Editorial Copy Column */}
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6 space-y-5 sm:space-y-6"
             >
               <div className="space-y-3.5">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFFFFF] border border-[#C6E5D2] text-[#176B45] text-[11px] sm:text-xs font-semibold shadow-2xs">
                   <Sparkles className="w-3.5 h-3.5 text-[#279B62]" aria-hidden="true" />
-                  <span>Parts · Collectibles · Utility Gear</span>
+                  <span>Clothing · Shoes · Bags &amp; Accessories</span>
                 </span>
 
-                <h1 className="text-[1.75rem] sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#17231C] leading-[1.1] tracking-tight">
-                  Dependable Car Parts, Scale Models &amp; Essential Gear.
+                <h1 className="dex-display-hero font-extrabold text-[#17231C] max-w-[18ch]">
+                  Curated Clothing, Shoes, Bags &amp; Everyday Style.
                 </h1>
 
-                <p className="text-sm sm:text-base text-[#5C6B62] leading-relaxed max-w-xl">
-                  Explore precision automotive components and collector vehicles in one fluid storefront. Preview specifications, add items to cart, and confirm directly via WhatsApp.
+                <p className="text-sm sm:text-base text-[#5C6B62] leading-relaxed max-w-[52ch]">
+                  Explore tailored apparel, quality footwear, structured bags, and everyday accessories in one streamlined storefront. Check sizing details, build your cart, and order directly on WhatsApp.
                 </p>
               </div>
 
@@ -108,53 +138,69 @@ export const HomePage: React.FC = () => {
                 </button>
               </div>
 
-              {/* Scrollable Mobile Department Pills */}
-              <div className="pt-3 border-t border-[#E2EAE5] space-y-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5C6B62] block">
-                  Browse Departments
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  {categories.map((cat) => (
-                    <Link
-                      key={cat.id}
-                      to={`/shop?category=${cat.slug}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFFFF] border border-[#E2EAE5] hover:border-[#B8DCC5] hover:bg-[#EAF5EE] text-xs font-semibold text-[#123D2A] transition-colors dex-press min-h-[36px]"
-                    >
-                      <span>{cat.name}</span>
-                    </Link>
-                  ))}
+              {/* Department Quick Links — rendered only when live categories exist */}
+              {categories.length > 0 && (
+                <div className="pt-3 border-t border-[#E2EAE5] space-y-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5C6B62] block">
+                    Browse Departments
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {categories.map((cat) => (
+                      <Link
+                        key={cat.id}
+                        to={`/shop?category=${cat.slug}`}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFFFF] border border-[#E2EAE5] hover:border-[#B8DCC5] hover:bg-[#EAF5EE] text-xs font-semibold text-[#123D2A] transition-colors dex-press min-h-[36px]"
+                      >
+                        <span>{cat.name}</span>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </motion.div>
 
             {/* Visual Showcase Column */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
+              initial={{ opacity: 0, scale: 0.985 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.34, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.3, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6"
             >
-              <div className="relative rounded-2xl overflow-hidden border border-[#C6E5D2] bg-[#0E3021] shadow-md">
+              <div className="rounded-2xl overflow-hidden border border-[#C6E5D2] bg-[#0E3021] dex-surface-elevated">
                 <ProductImage
                   src={HERO_SHOWCASE_IMAGE}
-                  alt="DEX STORES automotive projector headlamp assembly and scale model coupe on stone plinth"
+                  alt="DEX STORES curated clothing, leather sneakers, structured bag, and fashion accessories on travertine display"
                   aspectClassName="aspect-[16/10] sm:aspect-[16/9] lg:aspect-[5/4]"
                   priority
                 />
 
-                {/* Subtle Floating Verification Pill */}
-                <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-auto bg-[#FFFFFF]/95 backdrop-blur-md border border-[#E2EAE5] rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 shadow-sm">
-                  <div className="w-7 h-7 rounded-lg bg-[#EAF5EE] text-[#176B45] flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                {/* Grounded Architectural Status Bar */}
+                <div className="bg-[#0E3021] border-t border-[#176B45]/50 px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="w-7 h-7 rounded-lg bg-[#176B45] text-[#D9F0E2] flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#FFFFFF] leading-snug">
+                        {hasLiveProducts ? 'Live Store Inventory Active' : 'Direct WhatsApp Order Desk'}
+                      </p>
+                      <p className="text-[11px] text-[#B8DCC5] leading-snug">
+                        {hasLiveProducts
+                          ? `${products.length} published ${products.length === 1 ? 'item' : 'items'} · Instant cart checkout`
+                          : 'Verified sourcing · Fast WhatsApp response'}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#17231C] truncate">
-                      {hasLiveProducts ? 'Live Store Inventory Connected' : 'Direct WhatsApp Order Desk'}
-                    </p>
-                    <p className="text-[10px] text-[#5C6B62] truncate">
-                      Quick preview · Instant cart checkout
-                    </p>
-                  </div>
+
+                  <a
+                    href={generalWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D9F0E2] hover:bg-[#EAF5EE] text-[#0E3021] text-[11px] font-bold whitespace-nowrap shrink-0 min-h-[34px] dex-press"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Order Desk</span>
+                  </a>
                 </div>
               </div>
             </motion.div>
@@ -162,116 +208,193 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. SLIDEABLE STOREFRONT RAILS & PRODUCT FEED */}
-      <section className="py-7 sm:py-12 bg-[#F7FAF8] border-b border-[#E2EAE5]">
+      {/* 2. STOREFRONT CATALOGUE RAILS & PRODUCT FEED */}
+      <section className="py-8 sm:py-12 bg-[#F7FAF8] border-b border-[#E2EAE5]">
         <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-          {!hasLiveProducts && storeConfig.sampleInventoryNotice && (
-            <div className="px-4 py-2.5 bg-[#EAF5EE] border border-[#C6E5D2] rounded-xl text-[11px] sm:text-xs text-[#123D2A]">
-              {storeConfig.sampleInventoryNotice}
-            </div>
-          )}
-
-          {/* Rail 1: Featured / Highlighted Picks */}
-          <ProductCarouselRail
-            title="Featured Products"
-            subtitle="Swipe left or right to preview products and add to cart"
-            products={featuredProducts.length > 0 ? featuredProducts : products}
-            viewAllLink="/shop"
-            viewAllLabel="See All"
-            accentTone="forest"
-            onQuickView={setQuickViewProduct}
-          />
-
-          {/* Dynamic Department Rails synced with active categories */}
-          {dynamicCategoryRails.map(({ category, items }, index) => (
-            <ProductCarouselRail
-              key={category.id || category.slug}
-              title={category.name}
-              subtitle={`Explore curated ${category.name.toLowerCase()} listings`}
-              products={items}
-              viewAllLink={`/shop?category=${encodeURIComponent(category.slug)}`}
-              viewAllLabel="Explore"
-              accentTone={index % 2 === 0 ? 'mint' : 'fresh'}
-              onQuickView={setQuickViewProduct}
-            />
-          ))}
-
-          {/* Compact Storefront Feed Grid */}
-          <div className="pt-3 space-y-4">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold text-[#176B45] uppercase tracking-wider">
-                  Complete Feed
-                </p>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#17231C] tracking-tight mt-0.5">
-                  All Available Products
-                </h2>
+          {isLoading && products.length === 0 ? (
+            <div className="space-y-4">
+              <div className="flex items-end justify-between gap-4">
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3 w-28" />
+                  <Skeleton className="h-7 w-52" />
+                </div>
               </div>
-              <Link
-                to="/shop"
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#176B45] hover:text-[#123D2A] whitespace-nowrap shrink-0 py-1"
-              >
-                <span>Filter &amp; Sort</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-
-            {isLoading && products.length === 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <ProductCardSkeleton key={i} />
                 ))}
               </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                {recentlyAddedProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    onQuickView={setQuickViewProduct}
-                  />
+            </div>
+          ) : storeError && products.length === 0 ? (
+            <EmptyState
+              variant="error"
+              icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
+              eyebrow="Connection Issue"
+              title="Unable to load store inventory"
+              description="We couldn't reach the live catalogue right now. Try refreshing, or message our WhatsApp Order Desk directly."
+              primaryAction={
+                <Button
+                  variant="primary"
+                  onClick={refreshStoreData}
+                  leftIcon={<RotateCcw className="w-4 h-4" aria-hidden="true" />}
+                  className="w-full sm:w-auto"
+                >
+                  Try Again
+                </Button>
+              }
+              secondaryAction={
+                <a
+                  href={generalWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#123D2A] bg-[#FFFFFF] border border-[#E2EAE5] rounded-xl hover:bg-[#EAF5EE] hover:border-[#B8DCC5] min-h-[44px] w-full sm:w-auto dex-press"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0 text-[#176B45]" aria-hidden="true" />
+                  <span>Chat on WhatsApp</span>
+                </a>
+              }
+            />
+          ) : products.length === 0 ? (
+            <EmptyState
+              icon={<PackageOpen className="w-6 h-6" aria-hidden="true" />}
+              eyebrow="Live Storefront"
+              title="Fresh Inventory Coming Soon"
+              description="Our live fashion catalogue is currently being stocked. Looking for a specific outfit, pair of shoes, bag, or accessory today? Message our WhatsApp Order Desk for availability and pricing."
+              primaryAction={
+                <a
+                  href={generalWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#FFFFFF] bg-[#176B45] rounded-xl hover:bg-[#123D2A] min-h-[44px] w-full sm:w-auto dex-press shadow-xs"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Message Order Desk on WhatsApp</span>
+                </a>
+              }
+              secondaryAction={
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#123D2A] bg-[#FFFFFF] border border-[#E2EAE5] rounded-xl hover:bg-[#EAF5EE] hover:border-[#B8DCC5] min-h-[44px] w-full sm:w-auto dex-press"
+                >
+                  <span>Send an Enquiry</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </Link>
+              }
+            />
+          ) : (
+            <>
+              {/* Rail 1: Featured / Highlighted Picks */}
+              <ProductCarouselRail
+                title="Featured Products"
+                subtitle="Swipe left or right to preview products and add to cart"
+                products={featuredProducts.length > 0 ? featuredProducts : products}
+                viewAllLink="/shop"
+                viewAllLabel="See All"
+                accentTone="forest"
+                onQuickView={setQuickViewProduct}
+              />
+
+              {/* Dynamic Department Rails synced with active categories */}
+              {dynamicCategoryRails.map(({ category, items }, index) => (
+                <ProductCarouselRail
+                  key={category.id || category.slug}
+                  title={category.name}
+                  subtitle={`Explore curated ${category.name.toLowerCase()} listings`}
+                  products={items}
+                  viewAllLink={`/shop?category=${encodeURIComponent(category.slug)}`}
+                  viewAllLabel="Explore"
+                  accentTone={index % 2 === 0 ? 'mint' : 'fresh'}
+                  onQuickView={setQuickViewProduct}
+                />
+              ))}
+
+              {/* Compact Storefront Feed Grid */}
+              <div className="pt-3 space-y-4">
+                <div className="flex items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold text-[#176B45] uppercase tracking-wider">
+                      Complete Feed
+                    </p>
+                    <h2 className="text-xl sm:text-2xl font-bold text-[#17231C] tracking-tight mt-0.5">
+                      All Available Products
+                    </h2>
+                  </div>
+                  <Link
+                    to="/shop"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#176B45] hover:text-[#123D2A] whitespace-nowrap shrink-0 py-1"
+                  >
+                    <span>Filter &amp; Sort</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                  {recentlyAddedProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onQuickView={setQuickViewProduct}
+                    />
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* 3. CATEGORY DIRECTORY SECTION — shown when loading or categories exist */}
+      {(isLoading || categories.length > 0) && (
+        <section className="py-12 sm:py-16 bg-[#FFFFFF] border-b border-[#E2EAE5]">
+          <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 space-y-7">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-[#176B45] uppercase tracking-wider">
+                  Store Departments
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-bold text-[#17231C] tracking-tight">
+                  Shop by Category
+                </h2>
+              </div>
+              <Link
+                to="/categories"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#176B45] hover:text-[#123D2A] transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>View Department Directory</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {isLoading && categories.length === 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+                {Array.from({ length: 3 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-[#FFFFFF] border border-[#E2EAE5] rounded-2xl overflow-hidden p-5 space-y-4"
+                  >
+                    <Skeleton className="aspect-[16/10] w-full rounded-xl" />
+                    <Skeleton className="h-5 w-2/3" />
+                    <Skeleton className="h-4 w-full" />
+                  </div>
                 ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+                {categories.map((category) => {
+                  const count = products.filter((p) => p.categorySlug === category.slug).length;
+                  return (
+                    <CategoryCard
+                      key={category.id}
+                      category={category}
+                      productCount={count}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>
-        </div>
-      </section>
-
-      {/* 3. CATEGORY DIRECTORY SECTION */}
-      <section className="py-12 sm:py-16 bg-[#FFFFFF] border-b border-[#E2EAE5]">
-        <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 space-y-7">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div className="space-y-1">
-              <p className="text-xs font-semibold text-[#176B45] uppercase tracking-wider">
-                Store Departments
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-bold text-[#17231C] tracking-tight">
-                Shop by Category
-              </h2>
-            </div>
-            <Link
-              to="/categories"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#176B45] hover:text-[#123D2A] transition-colors whitespace-nowrap shrink-0"
-            >
-              <span>View Department Directory</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-            {categories.map((category) => {
-              const count = products.filter((p) => p.categorySlug === category.slug).length;
-              return (
-                <CategoryCard
-                  key={category.id}
-                  category={category}
-                  productCount={count}
-                />
-              );
-            })}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 4. PROMOTIONAL WHATSAPP BANNER */}
       <section className="py-10 sm:py-16 bg-[#F7FAF8] border-b border-[#E2EAE5]">
@@ -299,10 +422,7 @@ export const HomePage: React.FC = () => {
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </Link>
                 <a
-                  href={buildWhatsAppGeneralUrl(
-                    `Hello ${storeConfig.brandName}, I have an enquiry regarding your product catalogue.`,
-                    storeConfig.whatsappNumber
-                  )}
+                  href={generalWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-semibold text-[#EAF5EE] bg-[#0E3021] border border-[#176B45] rounded-xl hover:bg-[#176B45] whitespace-nowrap shrink-0 min-h-[44px] dex-press"
@@ -324,7 +444,7 @@ export const HomePage: React.FC = () => {
               How {storeConfig.brandName} Operates
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#17231C] tracking-tight">
-              Straightforward Product Sourcing &amp; Ordering
+              Effortless Style Selection &amp; Ordering
             </h2>
           </div>
 

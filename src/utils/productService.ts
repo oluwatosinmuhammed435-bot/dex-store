@@ -1,7 +1,5 @@
-import { supabase } from '../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
-  PRODUCTS,
-  CATEGORIES,
   STORE_CONFIG,
   type Product,
   type CategoryItem,
@@ -19,8 +17,10 @@ export interface DatabaseProductRow {
   category_id?: string | null;
   price_ngn: number | string;
   stock_quantity?: number | null;
+  stock?: number | null;
   availability?: string | null;
   featured?: boolean | null;
+  short_description?: string | null;
   description?: string | null;
   image_url?: string | null;
   gallery?: string[] | { url: string; caption?: string }[] | null;
@@ -39,9 +39,56 @@ export interface DatabaseCategoryRow {
   id: string;
   name: string;
   slug: string;
+  short_description?: string | null;
+  editorial_summary?: string | null;
+  highlights?: string[] | null;
   image_url?: string | null;
   is_active?: boolean | null;
   created_at?: string | null;
+  updated_at?: string | null;
+}
+
+/**
+ * Formats a digits-only phone number into a clean international display string.
+ */
+export function formatWhatsAppDisplay(phoneDigits: string): string {
+  const clean = phoneDigits.replace(/[^0-9]/g, '');
+  if (!clean) return '';
+  if (clean.startsWith('234') && clean.length === 13) {
+    return `+234 ${clean.slice(3, 6)} ${clean.slice(6, 9)} ${clean.slice(9, 13)}`;
+  }
+  return `+${clean}`;
+}
+
+/**
+ * Resolves the customer-facing WhatsApp display string so stale placeholder strings
+ * never mask a real saved WhatsApp business number.
+ */
+export function resolveWhatsAppDisplay(
+  rawDisplay: string | null | undefined,
+  cleanNumber: string,
+  fallbackDisplay: string
+): string {
+  const trimmedDisplay = (rawDisplay || '').trim();
+  const cleanDigits = cleanNumber.replace(/[^0-9]/g, '');
+  const displayDigits = trimmedDisplay.replace(/[^0-9]/g, '');
+  const looksPlaceholder = /configurable|placeholder/i.test(trimmedDisplay);
+  const isPlaceholderDigits =
+    !cleanDigits || /^2340+$/.test(cleanDigits) || /^0+$/.test(cleanDigits);
+
+  if (
+    trimmedDisplay &&
+    !looksPlaceholder &&
+    (isPlaceholderDigits || displayDigits.includes(cleanDigits))
+  ) {
+    return trimmedDisplay;
+  }
+
+  if (!isPlaceholderDigits) {
+    return formatWhatsAppDisplay(cleanDigits);
+  }
+
+  return fallbackDisplay;
 }
 
 /**
@@ -55,22 +102,21 @@ export function extractStorageObjectPath(publicUrl: string): string | null {
 }
 
 /**
- * Maps a raw database category row to the storefront CategoryItem shape.
+ * Maps a raw database category row to the storefront CategoryItem shape using live DB fields only.
  */
 export function mapDatabaseCategoryToItem(row: DatabaseCategoryRow): CategoryItem {
-  const seedMatch = CATEGORIES.find((c) => c.slug === row.slug);
+  const highlights = Array.isArray(row.highlights)
+    ? row.highlights.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    : [];
+
   return {
     id: row.id,
     slug: row.slug as CategorySlug,
     name: row.name as CategoryName,
-    shortDescription:
-      seedMatch?.shortDescription ||
-      `Explore quality ${row.name} products curated for direct ordering from DEX STORES.`,
-    editorialSummary:
-      seedMatch?.editorialSummary ||
-      `Browse available ${row.name} hardware, accessories, and ready-to-order listings.`,
-    image: row.image_url || seedMatch?.image || '',
-    highlights: seedMatch?.highlights || [`Verified ${row.name}`, 'Direct WhatsApp Order Support'],
+    shortDescription: (row.short_description ?? '').trim(),
+    editorialSummary: (row.editorial_summary ?? '').trim(),
+    image: (row.image_url ?? '').trim(),
+    highlights,
     isActive: row.is_active !== false,
     isSample: false,
   };
@@ -137,7 +183,12 @@ export function mapDatabaseProductToProduct(
     }));
   }
 
-  const stock = typeof row.stock_quantity === 'number' ? row.stock_quantity : 0;
+  const stock =
+    typeof row.stock_quantity === 'number'
+      ? row.stock_quantity
+      : typeof row.stock === 'number'
+      ? row.stock
+      : 0;
   const rawAvailability = row.availability || (stock > 0 ? 'In Stock' : 'Out of Stock');
   const validAvailability: AvailabilityStatus =
     rawAvailability === 'In Stock' ||
@@ -165,7 +216,7 @@ export function mapDatabaseProductToProduct(
     isSample: false,
     createdAtOrder: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
     updatedAt: row.updated_at ?? null,
-    shortDescription: row.description?.slice(0, 120) || '',
+    shortDescription: row.short_description?.trim() || row.description?.slice(0, 120) || '',
     description: row.description || '',
     image: primaryImage,
     gallery,
@@ -174,12 +225,17 @@ export function mapDatabaseProductToProduct(
 }
 
 /**
- * Fetches active storefront categories from Supabase, falling back to sample categories if DB is empty.
+ * Fetches active storefront categories from Supabase (no hardcoded fallback data).
  */
 export async function fetchStorefrontCategories(): Promise<{
   categories: CategoryItem[];
   hasLiveCategories: boolean;
+  error?: string;
 }> {
+  if (!isSupabaseConfigured()) {
+    return { categories: [], hasLiveCategories: false };
+  }
+
   try {
     const { data, error } = await supabase
       .from('categories')
@@ -187,28 +243,37 @@ export async function fetchStorefrontCategories(): Promise<{
       .eq('is_active', true)
       .order('name');
 
-    if (!error && data && data.length > 0) {
+    if (error) {
+      console.warn('Could not load categories from Supabase:', error.message);
+      return { categories: [], hasLiveCategories: false, error: error.message };
+    }
+
+    if (data && data.length > 0) {
       return {
         categories: data.map(mapDatabaseCategoryToItem),
         hasLiveCategories: true,
       };
     }
-  } catch (err) {
-    console.warn('Could not load categories from Supabase, using defaults:', err);
-  }
 
-  return {
-    categories: CATEGORIES.map((c) => ({ ...c, isActive: true, isSample: true })),
-    hasLiveCategories: false,
-  };
+    return { categories: [], hasLiveCategories: false };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Could not load categories';
+    console.warn('Could not load categories from Supabase:', message);
+    return { categories: [], hasLiveCategories: false, error: message };
+  }
 }
 
 /**
- * Fetches active storefront products from Supabase.
- * When live products exist in DB, serves strictly live DB inventory (avoiding mixing fake demo products).
- * Falls back to static sample catalogue only while database has 0 published products.
+ * Fetches active storefront products from Supabase along with any query error state.
  */
-export async function fetchStorefrontProducts(): Promise<Product[]> {
+export async function fetchStorefrontProductsWithStatus(): Promise<{
+  products: Product[];
+  error?: string;
+}> {
+  if (!isSupabaseConfigured()) {
+    return { products: [] };
+  }
+
   try {
     const { data: dbRows, error } = await supabase
       .from('products')
@@ -216,20 +281,37 @@ export async function fetchStorefrontProducts(): Promise<Product[]> {
       .eq('is_active', true)
       .order('created_at', { ascending: false });
 
-    if (!error && dbRows && dbRows.length > 0) {
-      return dbRows.map((row) => mapDatabaseProductToProduct(row));
+    if (error) {
+      console.warn('Could not retrieve products from Supabase:', error.message);
+      return { products: [], error: error.message };
     }
-  } catch (err) {
-    console.warn('Could not retrieve products from Supabase, using local defaults:', err);
-  }
 
-  return PRODUCTS.map((p) => ({ ...p, isActive: true, isSample: true }));
+    return {
+      products: (dbRows || []).map((row) => mapDatabaseProductToProduct(row)),
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Could not retrieve products';
+    console.warn('Could not retrieve products from Supabase:', message);
+    return { products: [], error: message };
+  }
+}
+
+/**
+ * Fetches active storefront products from Supabase (returns [] when empty or unconfigured).
+ */
+export async function fetchStorefrontProducts(): Promise<Product[]> {
+  const { products } = await fetchStorefrontProductsWithStatus();
+  return products;
 }
 
 /**
  * Fetches a single product by slug or UUID for detail view or admin edit view.
  */
 export async function fetchProductBySlug(slugOrId: string): Promise<Product | null> {
+  if (!isSupabaseConfigured()) {
+    return null;
+  }
+
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId);
 
   try {
@@ -246,8 +328,7 @@ export async function fetchProductBySlug(slugOrId: string): Promise<Product | nu
     console.warn(`Error fetching product "${slugOrId}" from Supabase:`, err);
   }
 
-  const fallback = PRODUCTS.find((p) => p.slug === slugOrId || p.id === slugOrId);
-  return fallback ? { ...fallback, isActive: true, isSample: true } : null;
+  return null;
 }
 
 /**
@@ -297,7 +378,7 @@ export async function updateProductRecord(
     name: string;
     slug: string;
     reference: string;
-    category_id: string | null;
+    category_id: string;
     price_ngn: number;
     stock_quantity: number;
     availability: string;
@@ -331,6 +412,12 @@ export async function updateProductRecord(
         return {
           success: false,
           error: 'A product with that reference or slug already exists. Use a unique reference code.',
+        };
+      }
+      if (error.code === '23502' || error.code === '23503') {
+        return {
+          success: false,
+          error: 'Every product must belong to a valid category.',
         };
       }
       return { success: false, error: error.message };
@@ -410,6 +497,25 @@ export async function fetchStoreSettings(): Promise<{
   updatedAt: string | null;
   isLive: boolean;
 }> {
+  const cleanDefaultConfig: StoreConfig = {
+    ...STORE_CONFIG,
+    whatsappDisplayPlaceholder: resolveWhatsAppDisplay(
+      undefined,
+      STORE_CONFIG.whatsappNumber,
+      STORE_CONFIG.whatsappDisplayPlaceholder
+    ),
+    sampleInventoryNotice: '',
+  };
+
+  if (!isSupabaseConfigured()) {
+    return {
+      config: cleanDefaultConfig,
+      rowId: null,
+      updatedAt: null,
+      isLive: false,
+    };
+  }
+
   try {
     const { data, error } = await supabase
       .from('store_settings')
@@ -434,13 +540,15 @@ export async function fetchStoreSettings(): Promise<{
           brandName: data.brand_name || STORE_CONFIG.brandName,
           tagline: data.tagline || STORE_CONFIG.tagline,
           whatsappNumber: cleanNumber || STORE_CONFIG.whatsappNumber,
-          whatsappDisplayPlaceholder:
-            data.whatsapp_display || `+${cleanNumber}` || STORE_CONFIG.whatsappDisplayPlaceholder,
+          whatsappDisplayPlaceholder: resolveWhatsAppDisplay(
+            data.whatsapp_display,
+            cleanNumber,
+            STORE_CONFIG.whatsappDisplayPlaceholder
+          ),
           emailPlaceholder: data.email || STORE_CONFIG.emailPlaceholder,
           addressPlaceholder: data.address || STORE_CONFIG.addressPlaceholder,
           businessHoursPlaceholder: hoursText || STORE_CONFIG.businessHoursPlaceholder,
-          sampleInventoryNotice:
-            data.sample_inventory_notice ?? STORE_CONFIG.sampleInventoryNotice,
+          sampleInventoryNotice: '',
         },
         rowId: data.id ?? null,
         updatedAt: data.updated_at ?? null,
@@ -452,7 +560,7 @@ export async function fetchStoreSettings(): Promise<{
   }
 
   return {
-    config: STORE_CONFIG,
+    config: cleanDefaultConfig,
     rowId: null,
     updatedAt: null,
     isLive: false,
@@ -483,6 +591,7 @@ export async function saveStoreSettingsRecord(
   try {
     const normalizedHours = { display: payload.business_hours };
     const cleanPhone = payload.whatsapp_number.replace(/[^0-9]/g, '');
+    const formattedDisplay = formatWhatsAppDisplay(cleanPhone);
     const nextUpdatedAt = new Date().toISOString();
 
     if (existingRowId !== null) {
@@ -492,9 +601,11 @@ export async function saveStoreSettingsRecord(
           brand_name: payload.brand_name,
           tagline: payload.tagline,
           whatsapp_number: cleanPhone,
+          whatsapp_display: formattedDisplay,
           email: payload.email,
           address: payload.address,
           business_hours: normalizedHours,
+          sample_inventory_notice: '',
           updated_at: nextUpdatedAt,
         })
         .eq('id', existingRowId);
@@ -527,9 +638,11 @@ export async function saveStoreSettingsRecord(
           brand_name: payload.brand_name,
           tagline: payload.tagline,
           whatsapp_number: cleanPhone,
+          whatsapp_display: formattedDisplay,
           email: payload.email,
           address: payload.address,
           business_hours: payload.business_hours as any,
+          sample_inventory_notice: '',
           updated_at: nextUpdatedAt,
         })
         .eq('id', existingRowId);
@@ -564,9 +677,11 @@ export async function saveStoreSettingsRecord(
           brand_name: payload.brand_name,
           tagline: payload.tagline,
           whatsapp_number: cleanPhone,
+          whatsapp_display: formattedDisplay,
           email: payload.email,
           address: payload.address,
           business_hours: normalizedHours,
+          sample_inventory_notice: '',
           updated_at: nextUpdatedAt,
         },
       },
@@ -577,9 +692,11 @@ export async function saveStoreSettingsRecord(
           brand_name: payload.brand_name,
           tagline: payload.tagline,
           whatsapp_number: cleanPhone,
+          whatsapp_display: formattedDisplay,
           email: payload.email,
           address: payload.address,
           business_hours: payload.business_hours,
+          sample_inventory_notice: '',
           updated_at: nextUpdatedAt,
         },
       },
@@ -590,9 +707,11 @@ export async function saveStoreSettingsRecord(
           brand_name: payload.brand_name,
           tagline: payload.tagline,
           whatsapp_number: cleanPhone,
+          whatsapp_display: formattedDisplay,
           email: payload.email,
           address: payload.address,
           business_hours: normalizedHours,
+          sample_inventory_notice: '',
           updated_at: nextUpdatedAt,
         },
       },
@@ -603,9 +722,11 @@ export async function saveStoreSettingsRecord(
           brand_name: payload.brand_name,
           tagline: payload.tagline,
           whatsapp_number: cleanPhone,
+          whatsapp_display: formattedDisplay,
           email: payload.email,
           address: payload.address,
           business_hours: payload.business_hours,
+          sample_inventory_notice: '',
           updated_at: nextUpdatedAt,
         },
       },
@@ -615,9 +736,11 @@ export async function saveStoreSettingsRecord(
           brand_name: payload.brand_name,
           tagline: payload.tagline,
           whatsapp_number: cleanPhone,
+          whatsapp_display: formattedDisplay,
           email: payload.email,
           address: payload.address,
           business_hours: normalizedHours,
+          sample_inventory_notice: '',
           updated_at: nextUpdatedAt,
         },
       },
@@ -668,13 +791,16 @@ export async function ensureStoreSettingsInitialized(): Promise<{
       return { created: false, alreadyExists: true };
     }
 
+    const cleanEmail = STORE_CONFIG.emailPlaceholder.replace(/\s*\(Placeholder\)\s*$/i, '');
+    const cleanAddress = STORE_CONFIG.addressPlaceholder.replace(/\s*\(Address Placeholder\)\s*$/i, '');
+
     const res = await saveStoreSettingsRecord(
       {
         brand_name: STORE_CONFIG.brandName,
         tagline: STORE_CONFIG.tagline,
         whatsapp_number: STORE_CONFIG.whatsappNumber,
-        email: STORE_CONFIG.emailPlaceholder,
-        address: STORE_CONFIG.addressPlaceholder,
+        email: cleanEmail,
+        address: cleanAddress,
         business_hours: STORE_CONFIG.businessHoursPlaceholder,
       },
       null
@@ -690,4 +816,118 @@ export async function ensureStoreSettingsInitialized(): Promise<{
       error: err instanceof Error ? err.message : 'Could not initialize store settings',
     };
   }
+}
+
+export interface DistinctGalleryItem {
+  url: string;
+  caption: string;
+  srcSet?: string;
+}
+
+const VARIANT_ORDER: Record<string, { rank: number; width: number }> = {
+  full: { rank: 4, width: 1200 },
+  detail: { rank: 3, width: 800 },
+  card: { rank: 2, width: 400 },
+  thumb: { rank: 1, width: 200 },
+};
+
+const VARIANT_URL_PATTERN = /^(.*)\/(full|detail|card|thumb)\.(webp|jpe?g|png)(\?.*)?$/i;
+
+function normalizeGalleryUrlKey(url: string): string {
+  return url.trim().split('?')[0];
+}
+
+/**
+ * Deduplicates responsive variants (full/detail/card/thumb) belonging to the same
+ * uploaded photo into one distinct slide with a responsive `srcSet`, while keeping
+ * separate gallery photos as individual slides.
+ */
+export function getDistinctGalleryItems(
+  gallery: Array<{ url: string; caption?: string } | string> | undefined,
+  fallbackImage: string,
+  productName: string
+): DistinctGalleryItem[] {
+  const rawItems = Array.isArray(gallery) ? gallery : [];
+  const entries: Array<
+    | { kind: 'group'; key: string }
+    | { kind: 'single'; key: string; url: string; caption: string }
+  > = [];
+
+  const groups = new Map<
+    string,
+    {
+      caption: string;
+      variants: Map<string, { url: string; rank: number; width: number }>;
+    }
+  >();
+  const singleKeys = new Set<string>();
+
+  rawItems.forEach((raw, idx) => {
+    const url = (typeof raw === 'string' ? raw : raw?.url || '').trim();
+    if (!url) return;
+    const caption =
+      (typeof raw === 'object' && raw?.caption ? raw.caption : '') ||
+      `${productName} view ${idx + 1}`;
+
+    const match = url.match(VARIANT_URL_PATTERN);
+    if (match) {
+      const basePath = match[1];
+      const variantName = match[2].toLowerCase();
+      const spec = VARIANT_ORDER[variantName];
+      if (!groups.has(basePath)) {
+        groups.set(basePath, { caption, variants: new Map() });
+        entries.push({ kind: 'group', key: basePath });
+      }
+      const group = groups.get(basePath)!;
+      if (!group.variants.has(variantName)) {
+        group.variants.set(variantName, { url, rank: spec.rank, width: spec.width });
+      }
+    } else {
+      const normalized = normalizeGalleryUrlKey(url);
+      if (!singleKeys.has(normalized)) {
+        singleKeys.add(normalized);
+        entries.push({ kind: 'single', key: normalized, url, caption });
+      }
+    }
+  });
+
+  const result: DistinctGalleryItem[] = [];
+  for (const entry of entries) {
+    if (entry.kind === 'single') {
+      result.push({ url: entry.url, caption: entry.caption });
+    } else {
+      const group = groups.get(entry.key)!;
+      const sorted = Array.from(group.variants.values()).sort((a, b) => b.rank - a.rank);
+      const best = sorted[0];
+      if (!best) continue;
+      const srcSet =
+        sorted.length > 1
+          ? [...sorted]
+              .sort((a, b) => a.width - b.width)
+              .map((v) => `${v.url} ${v.width}w`)
+              .join(', ')
+          : undefined;
+      result.push({ url: best.url, caption: group.caption, srcSet });
+    }
+  }
+
+  if (result.length === 0 && fallbackImage.trim()) {
+    return [{ url: fallbackImage.trim(), caption: productName }];
+  }
+
+  return result;
+}
+
+/**
+ * Caps selectable order quantity to live stock when a product is actively In Stock.
+ */
+export function getMaxOrderQuantity(product: Product): number {
+  if (
+    product.availability === 'In Stock' &&
+    typeof product.stockQuantity === 'number' &&
+    product.stockQuantity > 0
+  ) {
+    return Math.min(99, product.stockQuantity);
+  }
+  return 99;
 }

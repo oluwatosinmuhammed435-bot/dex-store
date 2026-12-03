@@ -1,6 +1,6 @@
 {
-  "name": "DEX STORES — Commercial Storefront",
-  "description": "Customer-facing commercial e-commerce storefront for DEX STORES featuring automotive replacement parts, scale model & remote control vehicles, and essential equipment with direct WhatsApp ordering.",
+  "name": "DEX STORES — Fashion & Lifestyle Storefront",
+  "description": "Customer-facing online fashion storefront for DEX STORES featuring clothing, shoes, bags, and everyday accessories with direct WhatsApp ordering.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -28,7 +28,7 @@ export const Footer: React.FC = () => {
               <span>{storeConfig.brandName}</span>
             </Link>
             <p className="text-sm text-[#B8DCC5] leading-relaxed max-w-sm">
-              {storeConfig.tagline}. Supplying automotive replacement parts, collector scale models, and road-ready equipment with direct WhatsApp order coordination.
+              {storeConfig.tagline}. Curated apparel, footwear, bags, and accessories with direct WhatsApp order coordination.
             </p>
             <div className="pt-1">
               <a
@@ -80,27 +80,58 @@ export const Footer: React.FC = () => {
           {/* Column 3: Dynamic Product Categories (3 cols) */}
           <div className="lg:col-span-3 space-y-3">
             <h3 className="text-xs font-semibold tracking-wider uppercase text-[#B8DCC5]">
-              Categories
+              {categories.length > 0 ? 'Categories' : 'Quick Links'}
             </h3>
             <ul className="space-y-2.5 text-sm">
-              {categories.map((category) => (
-                <li key={category.id}>
-                  <Link
-                    to={`/shop?category=${category.slug}`}
-                    className="text-[#EAF5EE]/85 hover:text-[#FFFFFF] transition-colors"
-                  >
-                    {category.name}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link
-                  to="/shop?sort=newest"
-                  className="text-[#EAF5EE]/85 hover:text-[#FFFFFF] transition-colors"
-                >
-                  Recently Added Items
-                </Link>
-              </li>
+              {categories.length > 0 ? (
+                <>
+                  {categories.map((category) => (
+                    <li key={category.id}>
+                      <Link
+                        to={`/shop?category=${category.slug}`}
+                        className="text-[#EAF5EE]/85 hover:text-[#FFFFFF] transition-colors"
+                      >
+                        {category.name}
+                      </Link>
+                    </li>
+                  ))}
+                  <li>
+                    <Link
+                      to="/shop?sort=newest"
+                      className="text-[#EAF5EE]/85 hover:text-[#FFFFFF] transition-colors"
+                    >
+                      Recently Added Items
+                    </Link>
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>
+                    <Link
+                      to="/shop"
+                      className="text-[#EAF5EE]/85 hover:text-[#FFFFFF] transition-colors"
+                    >
+                      Full Catalogue
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/cart"
+                      className="text-[#EAF5EE]/85 hover:text-[#FFFFFF] transition-colors"
+                    >
+                      Shopping Cart
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/contact"
+                      className="text-[#EAF5EE]/85 hover:text-[#FFFFFF] transition-colors"
+                    >
+                      Contact Order Desk
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
 

@@ -193,7 +193,7 @@ export const Navbar: React.FC = () => {
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search parts, scale cars, equipment or SKU…"
+                    placeholder="Search clothing, shoes, bags, accessories or SKU…"
                     autoFocus
                     className="w-full pl-10 pr-4 py-2.5 text-sm bg-[#FFFFFF] border border-[#E2EAE5] rounded-xl text-[#17231C] placeholder:text-[#7B8A80] focus:outline-none focus:border-[#176B45] min-h-[44px]"
                   />

@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { useStoreData } from '../context/StoreDataContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { buildWhatsAppGeneralUrl } from '../utils/catalogue';
 import { Button, Input, Select, Textarea } from '../components/ui';
 
 export const ContactPage: React.FC = () => {
   const { categories, storeConfig } = useStoreData();
+  useDocumentTitle('Contact & Order Desk', storeConfig.brandName);
   const [customerName, setCustomerName] = useState('');
-  const [department, setDepartment] = useState(categories[0]?.name || 'Car Parts');
+  const [department, setDepartment] = useState('General Enquiry');
   const [enquiryNotes, setEnquiryNotes] = useState('');
   const [validationError, setValidationError] = useState('');
 
@@ -50,7 +52,7 @@ export const ContactPage: React.FC = () => {
             Contact &amp; WhatsApp Order Desk
           </h1>
           <p className="text-sm text-[#5C6B62] max-w-2xl">
-            Reach out to {storeConfig.brandName} via WhatsApp for part compatibility questions, bulk quantities, or general product enquiries.
+            Reach out to {storeConfig.brandName} via WhatsApp for sizing questions, bulk orders, or general product enquiries.
           </p>
         </div>
       </section>
@@ -137,7 +139,7 @@ export const ContactPage: React.FC = () => {
                     setEnquiryNotes(e.target.value);
                     if (validationError) setValidationError('');
                   }}
-                  placeholder="Specify the part name, vehicle model year, or product reference you are looking for…"
+                  placeholder="Specify the item name, preferred size or color, or product reference you are looking for…"
                 />
 
                 <div className="pt-1">

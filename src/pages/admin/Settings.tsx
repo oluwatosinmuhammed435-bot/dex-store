@@ -8,21 +8,30 @@ import {
 } from '../../utils/productService';
 import { useStoreData } from '../../context/StoreDataContext';
 import { useToast } from '../../context/ToastContext';
-import { Badge, Button, Input, Skeleton, Textarea } from '../../components/ui';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { Button, Input, Skeleton, Textarea } from '../../components/ui';
+
+function stripPlaceholderHint(val: string): string {
+  return val
+    .replace(/\s*\(Address Placeholder\)\s*$/i, '')
+    .replace(/\s*\(Placeholder\)\s*$/i, '')
+    .trim();
+}
 
 export const AdminSettings: React.FC = () => {
-  const { refreshStoreData } = useStoreData();
+  const { storeConfig, refreshStoreData } = useStoreData();
   const { showToast } = useToast();
+
+  useDocumentTitle('Store Settings', storeConfig.brandName);
 
   const [storeName, setStoreName] = useState(STORE_CONFIG.brandName);
   const [tagline, setTagline] = useState(STORE_CONFIG.tagline);
   const [whatsappNumber, setWhatsappNumber] = useState(STORE_CONFIG.whatsappNumber);
-  const [email, setEmail] = useState(STORE_CONFIG.emailPlaceholder);
-  const [address, setAddress] = useState(STORE_CONFIG.addressPlaceholder);
+  const [email, setEmail] = useState(() => stripPlaceholderHint(STORE_CONFIG.emailPlaceholder));
+  const [address, setAddress] = useState(() => stripPlaceholderHint(STORE_CONFIG.addressPlaceholder));
   const [businessHours, setBusinessHours] = useState(STORE_CONFIG.businessHoursPlaceholder);
   const [rowId, setRowId] = useState<boolean | string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-  const [isLiveRecord, setIsLiveRecord] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -47,12 +56,11 @@ export const AdminSettings: React.FC = () => {
       setStoreName(res.config.brandName);
       setTagline(res.config.tagline);
       setWhatsappNumber(res.config.whatsappNumber);
-      setEmail(res.config.emailPlaceholder);
-      setAddress(res.config.addressPlaceholder);
+      setEmail(stripPlaceholderHint(res.config.emailPlaceholder));
+      setAddress(stripPlaceholderHint(res.config.addressPlaceholder));
       setBusinessHours(res.config.businessHoursPlaceholder);
       setRowId(res.rowId);
       setUpdatedAt(res.updatedAt);
-      setIsLiveRecord(res.isLive);
       setIsLoading(false);
     }
 
@@ -100,7 +108,6 @@ export const AdminSettings: React.FC = () => {
     if (res.updatedAt !== undefined) {
       setUpdatedAt(res.updatedAt);
     }
-    setIsLiveRecord(true);
     setSavedSuccess(true);
     showToast({ variant: 'success', title: 'Store settings updated' });
     await refreshStoreData();
@@ -109,14 +116,9 @@ export const AdminSettings: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
       <div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#17231C] tracking-tight">
-            Store Settings
-          </h1>
-          <Badge variant={isLiveRecord ? 'success' : 'neutral'} dot>
-            {isLiveRecord ? 'Synced to Supabase' : 'Default Config'}
-          </Badge>
-        </div>
+        <h1 className="text-xl sm:text-2xl font-extrabold text-[#17231C] tracking-tight">
+          Store Settings
+        </h1>
         <p className="text-xs sm:text-sm text-[#5C6B62] mt-0.5">
           Configure business identity and the WhatsApp order desk number used across checkout.
         </p>

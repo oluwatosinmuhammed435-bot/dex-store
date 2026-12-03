@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { Product, PRODUCTS } from '../data/storeData';
+import { type Product } from '../data/storeData';
+import { isSupabaseConfigured } from '../lib/supabase';
 import {
   addItemToCart,
   calculateCartTotals,
@@ -35,7 +36,8 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { products: liveCatalogProducts, isLoading: isStoreLoading, hasLiveProducts } = useStoreData();
+  const { products: liveCatalogProducts, isLoading: isStoreLoading, error: storeError } =
+    useStoreData();
 
   const [items, setItems] = useState<CartItem[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -46,10 +48,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!Array.isArray(parsed)) return [];
       const hydrated: CartItem[] = [];
       for (const entry of parsed) {
-        // Prefer the serialized product snapshot; fall back to static sample catalogue only for initial cold-start hydration.
-        // Once live products load, the sync effect below will reconcile any stale snapshots.
-        const found = entry.product || PRODUCTS.find((p) => p.id === entry.productId);
-        if (found && entry.quantity > 0) {
+        const found = entry.product;
+        if (found && !found.isSample && entry.quantity > 0) {
           hydrated.push({ product: found, quantity: Math.min(99, entry.quantity) });
         }
       }
@@ -65,7 +65,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Sync cart items whenever authoritative storefront catalogue refreshes
   // Ensures edited prices, titles, images, availability, or deleted/unpublished items stay accurate
   useEffect(() => {
-    if (isStoreLoading || liveCatalogProducts.length === 0) return;
+    if (isStoreLoading) return;
+
+    const configured = isSupabaseConfigured();
 
     setItems((prev) => {
       if (prev.length === 0) return prev;
@@ -73,22 +75,34 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const next: CartItem[] = [];
 
       for (const item of prev) {
-        const match = liveCatalogProducts.find((p) => p.id === item.product.id);
-        if (match) {
-          if (
-            match.priceNgn !== item.product.priceNgn ||
-            match.name !== item.product.name ||
-            match.image !== item.product.image ||
-            match.availability !== item.product.availability ||
-            match.category !== item.product.category
-          ) {
+        if (item.product.isSample) {
+          changed = true;
+          continue;
+        }
+
+        if (liveCatalogProducts.length > 0) {
+          const match = liveCatalogProducts.find((p) => p.id === item.product.id);
+          if (match) {
+            if (
+              match.priceNgn !== item.product.priceNgn ||
+              match.name !== item.product.name ||
+              match.image !== item.product.image ||
+              match.availability !== item.product.availability ||
+              match.category !== item.product.category
+            ) {
+              changed = true;
+              next.push({ ...item, product: match });
+            } else {
+              next.push(item);
+            }
+          } else if (configured && !storeError) {
+            // Product was unpublished or deleted by admin
             changed = true;
-            next.push({ ...item, product: match });
           } else {
             next.push(item);
           }
-        } else if (hasLiveProducts) {
-          // Product was unpublished/deleted by admin, or was a sample item before live inventory went live
+        } else if (configured && !storeError) {
+          // Live database is connected and currently has zero active products
           changed = true;
         } else {
           next.push(item);
@@ -97,7 +111,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return changed ? next : prev;
     });
-  }, [liveCatalogProducts, isStoreLoading, hasLiveProducts]);
+  }, [liveCatalogProducts, isStoreLoading, storeError]);
 
   useEffect(() => {
     try {

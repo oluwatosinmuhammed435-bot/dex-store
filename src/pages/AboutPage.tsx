@@ -2,10 +2,12 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, MessageCircle } from 'lucide-react';
 import { useStoreData } from '../context/StoreDataContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { buildWhatsAppGeneralUrl } from '../utils/catalogue';
 
 export const AboutPage: React.FC = () => {
   const { storeConfig } = useStoreData();
+  useDocumentTitle('About', storeConfig.brandName);
   const whatsappUrl = buildWhatsAppGeneralUrl(
     `Hello ${storeConfig.brandName}, I have an enquiry regarding your product catalogue.`,
     storeConfig.whatsappNumber
@@ -38,10 +40,10 @@ export const AboutPage: React.FC = () => {
               Focused Commercial Retail Experience
             </h2>
             <p className="text-sm sm:text-base text-[#5C6B62] leading-relaxed">
-              {storeConfig.brandName} is structured to serve customers looking for replacement automotive parts, detailed scale model and remote control cars, and practical vehicle equipment without unnecessary checkout complexity.
+              {storeConfig.brandName} is structured to serve customers looking for curated clothing, stylish footwear, structured bags, and everyday fashion accessories without unnecessary checkout complexity.
             </p>
             <p className="text-sm sm:text-base text-[#5C6B62] leading-relaxed">
-              Every item in our catalogue is presented with clear Nigerian Naira (₦) pricing, availability status, and reference codes. Customers can browse by department, compare specifications, select quantities, and initiate a direct WhatsApp conversation with a pre-filled order message.
+              Every item in our catalogue is presented with clear Nigerian Naira (₦) pricing, availability status, and reference codes. Customers can browse by department, check sizing and material notes, select quantities, and initiate a direct WhatsApp conversation with a pre-filled order message.
             </p>
           </div>
 
@@ -52,7 +54,7 @@ export const AboutPage: React.FC = () => {
             <ul className="space-y-3 text-sm text-[#5C6B62]">
               <li className="pb-3 border-b border-[#E2EAE5]">
                 <strong className="text-[#17231C] block">Structured Departments</strong>
-                Organized collections across Car Parts, Scale Vehicles, and Utility Equipment.
+                Organized collections across Clothing, Shoes, Bags, and Accessories.
               </li>
               <li className="pb-3 border-b border-[#E2EAE5]">
                 <strong className="text-[#17231C] block">Transparent Naira Pricing</strong>

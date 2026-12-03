@@ -4,11 +4,13 @@ import { ArrowLeft, MessageCircle, Minus, Plus, ShoppingBag, Trash2 } from 'luci
 import { type Product } from '../data/storeData';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import {
   buildWhatsAppCartOrderMessage,
   buildWhatsAppCartOrderUrl,
   formatNaira,
 } from '../utils/catalogue';
+import { getMaxOrderQuantity } from '../utils/productService';
 import { ProductImage } from '../components/ProductImage';
 import { ProductCarouselRail } from '../components/ProductCarouselRail';
 import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
@@ -17,6 +19,7 @@ export const CartPage: React.FC = () => {
   const { items, totalItems, subtotalNgn, updateQuantity, removeFromCart, clearCart } =
     useCart();
   const { products, storeConfig } = useStoreData();
+  useDocumentTitle('Shopping Cart', storeConfig.brandName);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   const whatsappUrl = buildWhatsAppCartOrderUrl(items, storeConfig.whatsappNumber, storeConfig.brandName);
@@ -67,7 +70,7 @@ export const CartPage: React.FC = () => {
             </div>
             <h2 className="text-lg font-bold text-[#17231C]">Your cart is empty</h2>
             <p className="text-xs sm:text-sm text-[#5C6B62]">
-              Explore our catalogue of car parts, scale model vehicles, and utility gear to add items to your cart.
+              Explore our catalogue of clothing, shoes, bags, and fashion accessories to add items to your cart.
             </p>
             <div className="pt-2">
               <Link
@@ -145,9 +148,12 @@ export const CartPage: React.FC = () => {
                         </span>
                         <button
                           type="button"
-                          onClick={() => updateQuantity(product.id, quantity + 1)}
+                          disabled={quantity >= getMaxOrderQuantity(product)}
+                          onClick={() =>
+                            updateQuantity(product.id, Math.min(getMaxOrderQuantity(product), quantity + 1))
+                          }
                           aria-label={`Increase quantity of ${product.name}`}
-                          className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-[#17231C] hover:bg-[#EAF5EE] dex-press"
+                          className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-[#17231C] hover:bg-[#EAF5EE] disabled:opacity-40 dex-press"
                         >
                           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>

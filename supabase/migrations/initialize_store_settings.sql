@@ -114,7 +114,7 @@ begin
        on conflict (id) do nothing',
       v_id_val,
       'DEX STORES',
-      'Precision Automotive Parts, Scale Models & Essential Equipment',
+      'Curated Clothing, Footwear, Bags & Fashion Accessories',
       '2340000000000',
       'enquiries@dexstores.example',
       'Commercial Trade Corridor, Lagos, Nigeria',
@@ -125,7 +125,7 @@ begin
       'insert into public.store_settings (brand_name, tagline, whatsapp_number, email, address, business_hours)
        values (%L, %L, %L, %L, %L, %s)',
       'DEX STORES',
-      'Precision Automotive Parts, Scale Models & Essential Equipment',
+      'Curated Clothing, Footwear, Bags & Fashion Accessories',
       '2340000000000',
       'enquiries@dexstores.example',
       'Commercial Trade Corridor, Lagos, Nigeria',

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link, useParams } from 'react-router-dom';
+import { useNavigate, Link, useParams, useSearchParams } from 'react-router-dom';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
-import { CATEGORIES, type AvailabilityStatus } from '../../data/storeData';
+import { type AvailabilityStatus } from '../../data/storeData';
 import {
   compressImage,
   generateResponsiveImageVariants,
@@ -14,6 +14,7 @@ import {
 } from '../../utils/productService';
 import { useStoreData } from '../../context/StoreDataContext';
 import { useToast } from '../../context/ToastContext';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   Save,
   ArrowLeft,
@@ -40,11 +41,15 @@ const isPrimaryVariantUrl = (url: string): boolean =>
 
 export const AdminProductForm: React.FC = () => {
   const { id: editProductId } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const isEditMode = Boolean(editProductId);
+  const preselectedCategory = !isEditMode ? searchParams.get('category') || '' : '';
 
   const navigate = useNavigate();
-  const { refreshStoreData } = useStoreData();
+  const { storeConfig, refreshStoreData } = useStoreData();
   const { showToast } = useToast();
+
+  useDocumentTitle(isEditMode ? 'Edit Product' : 'Add Product', storeConfig.brandName);
 
   const [name, setName] = useState('');
   const [reference, setReference] = useState('');
@@ -57,10 +62,10 @@ export const AdminProductForm: React.FC = () => {
   const [isActive, setIsActive] = useState(true);
   const [specs, setSpecs] = useState<Array<{ label: string; value: string }>>([]);
 
-  // Categories fetched cleanly from live Supabase table (no static fallback when DB is connected)
+  // Categories fetched cleanly from live Supabase table (no static fallback)
   const [categoriesList, setCategoriesList] = useState<
     Array<{ id?: string; name: string; slug: string; is_active?: boolean }>
-  >(() => (isSupabaseConfigured() ? [] : CATEGORIES));
+  >([]);
   const [categoriesLoaded, setCategoriesLoaded] = useState(!isSupabaseConfigured());
 
   // Image optimization & existing storage URLs
@@ -105,15 +110,24 @@ export const AdminProductForm: React.FC = () => {
         if (!catResult.error && catResult.data) {
           setCategoriesList(catResult.data);
           setCategoriesLoaded(true);
-        } else if (!isSupabaseConfigured()) {
-          setCategoriesList(CATEGORIES);
-          setCategoriesLoaded(true);
+
+          if (!editProductId && preselectedCategory) {
+            const matched = catResult.data.find(
+              (c) =>
+                c.id === preselectedCategory ||
+                c.slug === preselectedCategory ||
+                c.name === preselectedCategory
+            );
+            if (matched) {
+              setCategory(matched.id || matched.slug || matched.name);
+            }
+          }
         } else {
           setCategoriesLoaded(true);
         }
 
         if (editProductId) {
-          if (!existingProduct || existingProduct.isSample) {
+          if (!existingProduct) {
             setSaveError('Product record not found in Supabase.');
             setIsLoadingProduct(false);
             return;
@@ -166,7 +180,7 @@ export const AdminProductForm: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [editProductId]);
+  }, [editProductId, preselectedCategory]);
 
   useEffect(() => {
     return () => {
@@ -453,10 +467,10 @@ export const AdminProductForm: React.FC = () => {
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
           selectedCategory.id
         );
-      if (isSupabaseConfigured() && !isValidUuid) {
-        throw new Error('Selected category is missing a database ID. Please create/select a valid category first.');
+      if (!isValidUuid) {
+        throw new Error('Every product must belong to a valid category. Please create or select a category first.');
       }
-      const categoryId = isValidUuid ? selectedCategory!.id! : null;
+      const categoryId: string = selectedCategory!.id!;
 
       // Clean specifications map for jsonb storage
       const cleanSpecsList = specs
@@ -606,13 +620,20 @@ export const AdminProductForm: React.FC = () => {
               'A product with this slug or SKU reference already exists. Please adjust the name or SKU and try again.'
             );
           }
+          if (insertError.code === '23502' || insertError.code === '23503') {
+            throw new Error('Every product must be assigned to a valid category.');
+          }
           throw new Error(`Database error saving product: ${insertError.message}`);
         }
 
         updateProgress(totalUploadSteps, 'Published!');
         showToast({ variant: 'success', title: `Created "${trimmedName}"` });
         await refreshStoreData();
-        navigate('/admin/products');
+        navigate(
+          preselectedCategory
+            ? `/admin/products?category=${encodeURIComponent(categoryId)}`
+            : '/admin/products'
+        );
       }
     } catch (err) {
       const message =
@@ -632,6 +653,10 @@ export const AdminProductForm: React.FC = () => {
     return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
   };
 
+  const backToProductsUrl = preselectedCategory
+    ? `/admin/products?category=${encodeURIComponent(preselectedCategory)}`
+    : '/admin/products';
+
   if (isLoadingProduct) {
     return (
       <div className="max-w-3xl mx-auto p-12 flex flex-col items-center justify-center gap-3">
@@ -645,7 +670,7 @@ export const AdminProductForm: React.FC = () => {
     <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
       <header className="flex items-center gap-3">
         <Link
-          to="/admin/products"
+          to={backToProductsUrl}
           className="p-2 rounded-xl text-[#5C6B62] hover:text-[#123D2A] hover:bg-[#EAF5EE] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 dex-press"
           aria-label="Back to Products"
         >
@@ -701,7 +726,7 @@ export const AdminProductForm: React.FC = () => {
               requiredMark
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Toyota Corolla Projector Headlamp"
+              placeholder="e.g. Tailored Linen Overshirt"
             />
           </div>
           <div className="sm:col-span-4">
@@ -721,7 +746,7 @@ export const AdminProductForm: React.FC = () => {
           rows={4}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Detailed specifications, compatibility, and features…"
+          placeholder="Detailed fabric, sizing, fit, and product features…"
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -734,7 +759,7 @@ export const AdminProductForm: React.FC = () => {
             step="any"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            placeholder="e.g. 185000"
+            placeholder="e.g. 45000"
           />
           <Input
             label="Stock Quantity"
@@ -1020,7 +1045,7 @@ export const AdminProductForm: React.FC = () => {
                 <div key={idx} className="flex items-center gap-2">
                   <input
                     type="text"
-                    placeholder="Label (e.g. Material)"
+                    placeholder="Label (e.g. Material, Size, Color)"
                     value={spec.label}
                     onChange={(e) =>
                       setSpecs((prev) =>
@@ -1031,7 +1056,7 @@ export const AdminProductForm: React.FC = () => {
                   />
                   <input
                     type="text"
-                    placeholder="Value (e.g. Cast Iron)"
+                    placeholder="Value (e.g. 100% Cotton, EU 42)"
                     value={spec.value}
                     onChange={(e) =>
                       setSpecs((prev) =>

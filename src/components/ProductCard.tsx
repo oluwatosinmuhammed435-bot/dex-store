@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, Eye, MessageCircle, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { Product } from '../data/storeData';
 import { buildWhatsAppOrderUrl, formatNaira } from '../utils/catalogue';
+import { getMaxOrderQuantity } from '../utils/productService';
 import { ProductImage } from './ProductImage';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
@@ -27,6 +28,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const quantityInCart = getItemQuantity(product.id);
   const isOutOfStock = product.availability === 'Out of Stock';
+  const maxQty = getMaxOrderQuantity(product);
 
   const whatsappUrl = buildWhatsAppOrderUrl(
     {
@@ -174,9 +176,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </span>
             <button
               type="button"
+              disabled={quantityInCart >= maxQty}
               onClick={handleAddToCart}
               aria-label={`Increase cart quantity for ${product.name}`}
-              className="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg bg-[#176B45] text-[#FFFFFF] hover:bg-[#123D2A] shrink-0 dex-press"
+              className="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg bg-[#176B45] text-[#FFFFFF] hover:bg-[#123D2A] disabled:opacity-40 shrink-0 dex-press"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

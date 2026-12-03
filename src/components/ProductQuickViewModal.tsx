@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, MessageCircle, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { Product } from '../data/storeData';
 import { buildWhatsAppOrderUrl, formatNaira } from '../utils/catalogue';
+import { getDistinctGalleryItems, getMaxOrderQuantity } from '../utils/productService';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
 import { useToast } from '../context/ToastContext';
@@ -40,18 +41,19 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
     );
   }
 
-  const gallery =
-    product.gallery && product.gallery.length > 0
-      ? product.gallery
-      : [{ url: product.image, caption: product.name }];
-
-  const activeImage = gallery[selectedIndex]?.url || product.image;
+  const gallery = getDistinctGalleryItems(product.gallery, product.image, product.name);
+  const safeIndex = Math.min(selectedIndex, Math.max(0, gallery.length - 1));
+  const activeItem = gallery[safeIndex];
+  const activeImage = activeItem?.url || product.image;
   const currentInCart = getItemQuantity(product.id);
+  const isOutOfStock = product.availability === 'Out of Stock';
+  const maxQty = getMaxOrderQuantity(product);
+  const effectiveQty = Math.min(quantity, maxQty);
   const whatsappUrl = buildWhatsAppOrderUrl(
     {
       productName: product.name,
       priceNgn: product.priceNgn,
-      quantity,
+      quantity: effectiveQty,
       reference: product.reference,
       category: product.category,
     },
@@ -60,12 +62,13 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   );
 
   const handleAdd = () => {
-    addToCart(product, quantity, false);
+    if (isOutOfStock) return;
+    addToCart(product, effectiveQty, false);
     setJustAdded(true);
     showToast({
       variant: 'cart',
-      title: `Added ${quantity}× ${product.name}`,
-      description: `Cart updated · ${formatNaira(product.priceNgn * quantity)}`,
+      title: `Added ${effectiveQty}× ${product.name}`,
+      description: `Cart updated · ${formatNaira(product.priceNgn * effectiveQty)}`,
       actionLabel: 'Open Cart',
       onAction: () => {
         onClose();
@@ -89,6 +92,8 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
           <div className="rounded-xl overflow-hidden border border-[#E2EAE5] bg-[#F7FAF8]">
             <ProductImage
               src={activeImage}
+              srcSet={activeItem?.srcSet}
+              sizes="(max-width: 640px) 92vw, 320px"
               alt={product.name}
               aspectClassName="aspect-square"
               priority
@@ -104,13 +109,15 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                   onClick={() => setSelectedIndex(idx)}
                   aria-label={`View image ${idx + 1}`}
                   className={`w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 transition-all dex-press ${
-                    selectedIndex === idx
+                    safeIndex === idx
                       ? 'border-[#176B45]'
                       : 'border-[#E2EAE5] opacity-70 hover:opacity-100'
                   }`}
                 >
                   <ProductImage
                     src={item.url}
+                    srcSet={item.srcSet}
+                    sizes="56px"
                     alt={`${product.name} thumbnail ${idx + 1}`}
                     aspectClassName="aspect-square"
                   />
@@ -161,20 +168,22 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
             <div className="inline-flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                disabled={isOutOfStock || effectiveQty <= 1}
+                onClick={() => setQuantity((q) => Math.max(1, Math.min(maxQty, q) - 1))}
                 aria-label="Decrease quantity"
-                className="w-9 h-9 rounded-lg bg-[#FFFFFF] border border-[#E2EAE5] inline-flex items-center justify-center text-[#17231C] hover:bg-[#EAF5EE] dex-press"
+                className="w-9 h-9 rounded-lg bg-[#FFFFFF] border border-[#E2EAE5] inline-flex items-center justify-center text-[#17231C] hover:bg-[#EAF5EE] disabled:opacity-40 dex-press"
               >
                 <Minus className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <span className="w-9 text-center text-sm font-bold text-[#0E3021] font-mono-num">
-                {quantity}
+                {effectiveQty}
               </span>
               <button
                 type="button"
-                onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+                disabled={isOutOfStock || effectiveQty >= maxQty}
+                onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
                 aria-label="Increase quantity"
-                className="w-9 h-9 rounded-lg bg-[#FFFFFF] border border-[#E2EAE5] inline-flex items-center justify-center text-[#17231C] hover:bg-[#EAF5EE] dex-press"
+                className="w-9 h-9 rounded-lg bg-[#FFFFFF] border border-[#E2EAE5] inline-flex items-center justify-center text-[#17231C] hover:bg-[#EAF5EE] disabled:opacity-40 dex-press"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -187,6 +196,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
               variant="primary"
               size="lg"
               fullWidth
+              disabled={isOutOfStock}
               onClick={handleAdd}
               leftIcon={
                 justAdded ? (
@@ -196,11 +206,13 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 )
               }
             >
-              {justAdded
+              {isOutOfStock
+                ? 'Out of Stock'
+                : justAdded
                 ? 'Added to Cart'
                 : currentInCart > 0
                 ? `Add More (${currentInCart} in Cart)`
-                : `Add to Cart · ${formatNaira(product.priceNgn * quantity)}`}
+                : `Add to Cart · ${formatNaira(product.priceNgn * effectiveQty)}`}
             </Button>
 
             <div className="grid grid-cols-2 gap-2">
@@ -211,7 +223,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl border border-[#176B45] bg-[#EAF5EE] text-[#123D2A] hover:bg-[#D9F0E2] text-xs font-semibold dex-press"
               >
                 <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>WhatsApp</span>
+                <span>{isOutOfStock ? 'Enquire' : 'WhatsApp'}</span>
               </a>
 
               <Link

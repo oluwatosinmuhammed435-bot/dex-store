@@ -46,9 +46,11 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, productCou
             </Link>
           </h3>
 
-          <p className="text-xs sm:text-sm text-[#5C6B62] leading-relaxed line-clamp-2">
-            {category.shortDescription}
-          </p>
+          {category.shortDescription && (
+            <p className="text-xs sm:text-sm text-[#5C6B62] leading-relaxed line-clamp-2">
+              {category.shortDescription}
+            </p>
+          )}
         </div>
 
         <div className="pt-3.5 border-t border-[#E2EAE5]">

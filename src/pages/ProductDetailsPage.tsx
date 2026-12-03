@@ -8,13 +8,18 @@ import {
   formatNaira,
   getRelatedProducts,
 } from '../utils/catalogue';
-import { fetchProductBySlug } from '../utils/productService';
+import {
+  fetchProductBySlug,
+  getDistinctGalleryItems,
+  getMaxOrderQuantity,
+} from '../utils/productService';
 import { ProductImage } from '../components/ProductImage';
 import { ProductCarouselRail } from '../components/ProductCarouselRail';
 import { Badge, getAvailabilityBadgeVariant, Skeleton } from '../components/ui';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
 import { useToast } from '../context/ToastContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export const ProductDetailsPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -33,6 +38,11 @@ export const ProductDetailsPage: React.FC = () => {
   const [justAdded, setJustAdded] = useState(false);
 
   const product = contextMatch ?? fetchedProduct;
+
+  useDocumentTitle(
+    isLoading && !product ? 'Loading Product' : product ? product.name : 'Product Not Found',
+    storeConfig.brandName
+  );
 
   useEffect(() => {
     setSelectedImageIndex(0);
@@ -100,29 +110,18 @@ export const ProductDetailsPage: React.FC = () => {
     );
   }
 
-  const rawGallery =
-    product.gallery && product.gallery.length > 0
-      ? product.gallery
-      : [{ url: product.image, caption: product.name }];
-
-  const gallery = rawGallery.map((item: any, idx: number) => {
-    if (typeof item === 'string') {
-      return { url: item, caption: `${product.name} view ${idx + 1}` };
-    }
-    return {
-      url: item?.url || product.image,
-      caption: item?.caption || `${product.name} view ${idx + 1}`,
-    };
-  });
-
-  const activeGalleryItem = gallery[selectedImageIndex] ?? gallery[0];
+  const gallery = getDistinctGalleryItems(product.gallery, product.image, product.name);
+  const safeImageIndex = Math.min(selectedImageIndex, Math.max(0, gallery.length - 1));
+  const activeGalleryItem = gallery[safeImageIndex] ?? { url: product.image, caption: product.name };
   const currentInCart = getItemQuantity(product.id);
   const isOutOfStock = product.availability === 'Out of Stock';
+  const maxQty = getMaxOrderQuantity(product);
+  const effectiveQuantity = Math.min(quantity, maxQty);
 
   const orderPayload = {
     productName: product.name,
     priceNgn: product.priceNgn,
-    quantity,
+    quantity: effectiveQuantity,
     reference: product.reference,
     category: product.category,
   };
@@ -132,12 +131,13 @@ export const ProductDetailsPage: React.FC = () => {
   const relatedProducts = getRelatedProducts(products, product, 6);
 
   const handleAddToCart = () => {
-    addToCart(product, quantity, false);
+    if (isOutOfStock) return;
+    addToCart(product, effectiveQuantity, false);
     setJustAdded(true);
     showToast({
       variant: 'cart',
-      title: `Added ${quantity}× ${product.name}`,
-      description: `Cart subtotal updated · ${formatNaira(product.priceNgn * quantity)}`,
+      title: `Added ${effectiveQuantity}× ${product.name}`,
+      description: `Cart subtotal updated · ${formatNaira(product.priceNgn * effectiveQuantity)}`,
       actionLabel: 'Open Cart',
       onAction: openCartDrawer,
     });
@@ -191,6 +191,8 @@ export const ProductDetailsPage: React.FC = () => {
             <div className="border border-[#E2EAE5] rounded-2xl overflow-hidden bg-[#F7FAF8] shadow-xs">
               <ProductImage
                 src={activeGalleryItem.url}
+                srcSet={activeGalleryItem.srcSet}
+                sizes="(max-width: 1024px) 100vw, 58vw"
                 alt={product.name}
                 aspectClassName="aspect-[4/3]"
                 priority
@@ -211,13 +213,15 @@ export const ProductDetailsPage: React.FC = () => {
                       type="button"
                       onClick={() => setSelectedImageIndex(idx)}
                       aria-label={`Select view ${idx + 1} for ${product.name}`}
-                      className={`w-20 sm:w-24 rounded-xl overflow-hidden border-2 shrink-0 transition-all dex-press ${selectedImageIndex === idx
+                      className={`w-20 sm:w-24 rounded-xl overflow-hidden border-2 shrink-0 transition-all dex-press ${safeImageIndex === idx
                           ? 'border-[#176B45]'
                           : 'border-[#E2EAE5] opacity-75 hover:opacity-100'
                         }`}
                     >
                       <ProductImage
                         src={item.url}
+                        srcSet={item.srcSet}
+                        sizes="96px"
                         alt={`${product.name} view ${idx + 1}`}
                         aspectClassName="aspect-[4/3]"
                       />
@@ -241,6 +245,13 @@ export const ProductDetailsPage: React.FC = () => {
                 <Badge variant={getAvailabilityBadgeVariant(product.availability)} dot>
                   {product.availability}
                 </Badge>
+                {product.availability === 'In Stock' &&
+                  typeof product.stockQuantity === 'number' &&
+                  product.stockQuantity > 0 && (
+                    <span className="text-[#176B45] font-semibold font-mono-num">
+                      {product.stockQuantity} in stock
+                    </span>
+                  )}
                 <span className="text-[#5C6B62] font-mono-num">Ref: {product.reference}</span>
               </div>
 
@@ -259,7 +270,7 @@ export const ProductDetailsPage: React.FC = () => {
             {/* Product Description */}
             <div className="space-y-1.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[#5C6B62]">
-                Overview &amp; Fitment
+                Overview &amp; Sizing
               </h2>
               <p className="text-sm text-[#17231C] leading-relaxed">
                 {product.description || product.shortDescription}
@@ -279,8 +290,8 @@ export const ProductDetailsPage: React.FC = () => {
                 <div className="inline-flex items-center bg-[#FFFFFF] border border-[#E2EAE5] rounded-xl p-0.5">
                   <button
                     type="button"
-                    onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                    disabled={quantity <= 1}
+                    onClick={() => setQuantity((prev) => Math.max(1, Math.min(maxQty, prev) - 1))}
+                    disabled={isOutOfStock || effectiveQuantity <= 1}
                     aria-label="Decrease quantity"
                     className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-[#17231C] hover:bg-[#EAF5EE] disabled:opacity-40 dex-press"
                   >
@@ -290,21 +301,23 @@ export const ProductDetailsPage: React.FC = () => {
                     id="product-quantity-input"
                     type="number"
                     min={1}
-                    max={99}
-                    value={quantity}
+                    max={maxQty}
+                    disabled={isOutOfStock}
+                    value={effectiveQuantity}
                     onChange={(e) => {
                       const val = parseInt(e.target.value, 10);
                       if (!Number.isNaN(val)) {
-                        setQuantity(Math.min(99, Math.max(1, val)));
+                        setQuantity(Math.min(maxQty, Math.max(1, val)));
                       }
                     }}
-                    className="w-12 text-center text-sm font-bold text-[#17231C] font-mono-num focus:outline-none bg-transparent"
+                    className="w-12 text-center text-sm font-bold text-[#17231C] font-mono-num focus:outline-none bg-transparent disabled:opacity-45"
                   />
                   <button
                     type="button"
-                    onClick={() => setQuantity((prev) => Math.min(99, prev + 1))}
+                    onClick={() => setQuantity((prev) => Math.min(maxQty, prev + 1))}
+                    disabled={isOutOfStock || effectiveQuantity >= maxQty}
                     aria-label="Increase quantity"
-                    className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-[#17231C] hover:bg-[#EAF5EE] dex-press"
+                    className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-[#17231C] hover:bg-[#EAF5EE] disabled:opacity-40 dex-press"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -313,13 +326,13 @@ export const ProductDetailsPage: React.FC = () => {
 
               <div className="flex items-baseline justify-between pt-3 border-t border-[#E2EAE5]">
                 <span className="text-xs font-medium text-[#5C6B62]">
-                  Estimated Total ({quantity} {quantity === 1 ? 'unit' : 'units'})
+                  Estimated Total ({effectiveQuantity} {effectiveQuantity === 1 ? 'unit' : 'units'})
                 </span>
                 <span
                   data-testid="estimated-total-price"
                   className="text-lg font-extrabold text-[#0E3021] font-mono-num"
                 >
-                  {formatNaira(product.priceNgn * quantity)}
+                  {formatNaira(product.priceNgn * effectiveQuantity)}
                 </span>
               </div>
 
@@ -330,7 +343,7 @@ export const ProductDetailsPage: React.FC = () => {
                   disabled={isOutOfStock}
                   onClick={handleAddToCart}
                   data-testid="pdp-add-to-cart-button"
-                  className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold text-[#FFFFFF] rounded-xl min-h-[46px] dex-press disabled:opacity-45 ${justAdded
+                  className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold text-[#FFFFFF] rounded-xl min-h-[46px] dex-press disabled:opacity-45 disabled:cursor-not-allowed ${justAdded
                       ? 'bg-[#279B62]'
                       : 'bg-[#176B45] hover:bg-[#123D2A]'
                     }`}
@@ -362,7 +375,7 @@ export const ProductDetailsPage: React.FC = () => {
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold text-[#123D2A] bg-[#FFFFFF] border border-[#176B45] rounded-xl hover:bg-[#EAF5EE] min-h-[46px] dex-press"
                 >
                   <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Order on WhatsApp</span>
+                  <span>{isOutOfStock ? 'Enquire on WhatsApp' : 'Order on WhatsApp'}</span>
                 </a>
               </div>
 
@@ -401,18 +414,20 @@ export const ProductDetailsPage: React.FC = () => {
       </section>
 
       {/* Slideable Related Products Rail */}
-      <section className="py-10 sm:py-12 bg-[#F7FAF8] border-t border-[#E2EAE5]">
-        <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8">
-          <ProductCarouselRail
-            title="Related Products"
-            subtitle="Explore matching hardware or similar products"
-            products={relatedProducts}
-            viewAllLink="/shop"
-            viewAllLabel="Browse All"
-            accentTone="mint"
-          />
-        </div>
-      </section>
+      {relatedProducts.length > 0 && (
+        <section className="py-10 sm:py-12 bg-[#F7FAF8] border-t border-[#E2EAE5]">
+          <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8">
+            <ProductCarouselRail
+              title="Related Products"
+              subtitle="Explore matching pieces or similar styles"
+              products={relatedProducts}
+              viewAllLink="/shop"
+              viewAllLabel="Browse All"
+              accentTone="mint"
+            />
+          </div>
+        </section>
+      )}
     </div>
   );
 };
