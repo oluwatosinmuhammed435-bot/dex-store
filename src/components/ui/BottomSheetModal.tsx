@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useRef } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 
 interface BottomSheetModalProps {
@@ -56,34 +55,26 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={title ? titleId : undefined}
-        >
-          {/* Dimmed Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-[#0E3021]/45 backdrop-blur-[2px] overscroll-contain"
-            aria-hidden="true"
-          />
+  if (!isOpen) return null;
 
-          {/* Bottom Sheet (mobile) / Centered Dialog (desktop) */}
-          <motion.div
-            initial={{ opacity: 0, y: 48, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 36, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            className={`relative w-full ${maxWidthClass} bg-[#FFFFFF] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[#E2EAE5] flex flex-col max-h-[90dvh] overflow-hidden overscroll-contain`}
-          >
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
+    >
+      {/* Dimmed Backdrop */}
+      <div
+        onClick={onClose}
+        className="fixed inset-0 bg-[#0E3021]/45 backdrop-blur-[2px] overscroll-contain dex-fade-in"
+        aria-hidden="true"
+      />
+
+      {/* Bottom Sheet (mobile) / Centered Dialog (desktop) */}
+      <div
+        className={`relative w-full ${maxWidthClass} bg-[#FFFFFF] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[#E2EAE5] flex flex-col max-h-[90dvh] overflow-hidden overscroll-contain dex-sheet-enter`}
+      >
             {/* Mobile Drag Handle Visual Affordance */}
             <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0" aria-hidden="true">
               <div className="w-10 h-1 rounded-full bg-[#C7D8CD]" />
@@ -116,13 +107,11 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
               </button>
             </div>
 
-            {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-safe-bottom">
-              {children}
-            </div>
-          </motion.div>
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-safe-bottom">
+          {children}
         </div>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 };

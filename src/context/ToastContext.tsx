@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, AlertCircle, Info, ShoppingBag, X } from 'lucide-react';
 
 export type ToastVariant = 'success' | 'error' | 'info' | 'cart';
@@ -104,21 +103,15 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         aria-live="polite"
         className="fixed top-[4.5rem] right-3 left-3 sm:left-auto sm:right-5 sm:w-[360px] z-50 flex flex-col gap-2 pointer-events-none"
       >
-        <AnimatePresence initial={false}>
-          {toasts.map((toast) => (
-            <motion.div
-              key={toast.id}
-              layout
-              initial={{ opacity: 0, y: -14, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              onMouseEnter={() => pauseTimer(toast.id)}
-              onMouseLeave={() => scheduleDismiss(toast.id, toast.durationMs ?? 3000)}
-              onFocus={() => pauseTimer(toast.id)}
-              onBlur={() => scheduleDismiss(toast.id, toast.durationMs ?? 3000)}
-              className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-lg ${accentBorder[toast.variant]}`}
-            >
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            onMouseEnter={() => pauseTimer(toast.id)}
+            onMouseLeave={() => scheduleDismiss(toast.id, toast.durationMs ?? 3000)}
+            onFocus={() => pauseTimer(toast.id)}
+            onBlur={() => scheduleDismiss(toast.id, toast.durationMs ?? 3000)}
+            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-lg dex-toast-enter ${accentBorder[toast.variant]}`}
+          >
               <div
                 className={`mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                   toast.variant === 'error' ? 'bg-red-50' : 'bg-[#EAF5EE]'
@@ -148,17 +141,16 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => dismissToast(toast.id)}
-                aria-label="Dismiss notification"
-                className="p-1.5 -mr-1 -mt-1 rounded-lg text-[#7B8A80] hover:text-[#17231C] hover:bg-[#F2F6F3] transition-colors shrink-0 min-h-[32px] min-w-[32px] flex items-center justify-center"
-              >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+            <button
+              type="button"
+              onClick={() => dismissToast(toast.id)}
+              aria-label="Dismiss notification"
+              className="p-1.5 -mr-1 -mt-1 rounded-lg text-[#7B8A80] hover:text-[#17231C] hover:bg-[#F2F6F3] transition-colors shrink-0 min-h-[32px] min-w-[32px] flex items-center justify-center"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        ))}
       </div>
     </ToastContext.Provider>
   );

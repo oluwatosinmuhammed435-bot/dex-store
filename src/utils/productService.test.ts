@@ -7,6 +7,7 @@ import {
   fetchStorefrontProducts,
   fetchStoreSettings,
   formatWhatsAppDisplay,
+  getCardImageSrcSet,
   getDistinctGalleryItems,
   getMaxOrderQuantity,
   mapDatabaseCategoryToItem,
@@ -217,4 +218,35 @@ test('getMaxOrderQuantity caps In Stock products to live stockQuantity and allow
     getMaxOrderQuantity({ ...baseProduct, availability: 'Available on Order', stockQuantity: 0 }),
     99
   );
+});
+
+test('getCardImageSrcSet builds ordered responsive srcSet from stored WebP variants', () => {
+  const base = 'https://cdn.example/product-images/products/jacket-1';
+  const product = mapDatabaseProductToProduct({
+    id: '55555555-5555-5555-5555-555555555555',
+    name: 'Chore Jacket',
+    slug: 'chore-jacket',
+    price_ngn: 45000,
+    image_url: `${base}/card.webp`,
+    gallery: [
+      `${base}/full.webp`,
+      `${base}/detail.webp`,
+      `${base}/card.webp`,
+      `${base}/thumb.webp`,
+    ],
+  });
+
+  assert.equal(
+    getCardImageSrcSet(product),
+    `${base}/thumb.webp 200w, ${base}/card.webp 400w, ${base}/detail.webp 800w`
+  );
+
+  const singleVariant = mapDatabaseProductToProduct({
+    id: '66666666-6666-6666-6666-666666666666',
+    name: 'Plain Item',
+    slug: 'plain-item',
+    price_ngn: 12000,
+    image_url: 'https://cdn.example/single.webp',
+  });
+  assert.equal(getCardImageSrcSet(singleVariant), undefined);
 });

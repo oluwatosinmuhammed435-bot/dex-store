@@ -79,7 +79,10 @@ export const STORE_CONFIG: StoreConfig = {
   sampleInventoryNotice: '',
 };
 
-export const HERO_SHOWCASE_IMAGE = '/src/assets/images/hero_fashion_showcase.jpg';
+export const HERO_SHOWCASE_IMAGE = '/images/hero-fashion-1120.v1.webp';
+export const HERO_SHOWCASE_SRCSET =
+  '/images/hero-fashion-480.v1.webp 480w, /images/hero-fashion-640.v1.webp 640w, /images/hero-fashion-760.v1.webp 760w, /images/hero-fashion-1120.v1.webp 1120w';
+export const HERO_SHOWCASE_SIZES = '(max-width: 1023px) calc(100vw - 28px), 560px';
 
 export const PROMOTIONAL_BANNER: PromotionalBannerConfig = {
   id: 'promo-whatsapp-fashion-desk',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, MessageCircle, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { type Product } from '../data/storeData';
@@ -13,7 +13,10 @@ import {
 import { getMaxOrderQuantity } from '../utils/productService';
 import { ProductImage } from '../components/ProductImage';
 import { ProductCarouselRail } from '../components/ProductCarouselRail';
-import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
+
+const ProductQuickViewModal = lazy(() =>
+  import('../components/ProductQuickViewModal').then((m) => ({ default: m.ProductQuickViewModal }))
+);
 
 export const CartPage: React.FC = () => {
   const { items, totalItems, subtotalNgn, updateQuantity, removeFromCart, clearCart } =
@@ -27,10 +30,14 @@ export const CartPage: React.FC = () => {
 
   return (
     <div className="bg-[#F7FAF8] min-h-[75vh]">
-      <ProductQuickViewModal
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      {quickViewProduct && (
+        <Suspense fallback={null}>
+          <ProductQuickViewModal
+            product={quickViewProduct}
+            onClose={() => setQuickViewProduct(null)}
+          />
+        </Suspense>
+      )}
 
       {/* Header & Breadcrumbs */}
       <section className="bg-[#FFFFFF] border-b border-[#E2EAE5]">

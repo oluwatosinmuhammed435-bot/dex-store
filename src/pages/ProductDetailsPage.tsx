@@ -74,16 +74,24 @@ export const ProductDetailsPage: React.FC = () => {
 
   if (isLoading && !product) {
     return (
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-          <div className="lg:col-span-7 space-y-4">
-            <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+      <div className="bg-[#FFFFFF]">
+        <div className="bg-[#F7FAF8] border-b border-[#E2EAE5]">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-4 w-28" />
           </div>
-          <div className="lg:col-span-5 space-y-4">
-            <Skeleton className="h-5 w-1/3" />
-            <Skeleton className="h-9 w-3/4" />
-            <Skeleton className="h-8 w-1/2" />
-            <Skeleton className="h-28 w-full rounded-xl" />
+        </div>
+        <div className="max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 lg:py-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12">
+            <div className="lg:col-span-7 space-y-3.5">
+              <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+            </div>
+            <div className="lg:col-span-5 space-y-4">
+              <Skeleton className="h-5 w-1/3" />
+              <Skeleton className="h-9 w-3/4" />
+              <Skeleton className="h-8 w-1/2" />
+              <Skeleton className="h-28 w-full rounded-2xl" />
+            </div>
           </div>
         </div>
       </div>

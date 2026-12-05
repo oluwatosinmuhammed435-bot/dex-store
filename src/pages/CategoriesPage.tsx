@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, LayoutGrid, MessageCircle, RotateCcw } from 'lucide-react';
 import { type Product } from '../data/storeData';
@@ -7,8 +7,11 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { buildWhatsAppGeneralUrl } from '../utils/catalogue';
 import { ProductImage } from '../components/ProductImage';
 import { ProductCarouselRail } from '../components/ProductCarouselRail';
-import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
 import { Badge, Button, EmptyState, Skeleton } from '../components/ui';
+
+const ProductQuickViewModal = lazy(() =>
+  import('../components/ProductQuickViewModal').then((m) => ({ default: m.ProductQuickViewModal }))
+);
 
 export const CategoriesPage: React.FC = () => {
   const {
@@ -30,10 +33,14 @@ export const CategoriesPage: React.FC = () => {
 
   return (
     <div className="bg-[#FFFFFF]">
-      <ProductQuickViewModal
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      {quickViewProduct && (
+        <Suspense fallback={null}>
+          <ProductQuickViewModal
+            product={quickViewProduct}
+            onClose={() => setQuickViewProduct(null)}
+          />
+        </Suspense>
+      )}
 
       <section className="bg-[#F7FAF8] border-b border-[#E2EAE5]">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 space-y-2.5">

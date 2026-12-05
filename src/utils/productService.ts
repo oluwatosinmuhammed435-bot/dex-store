@@ -1,4 +1,8 @@
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  getSupabaseClient,
+  isSupabaseConfigured,
+  publicSupabaseGet,
+} from '../lib/supabaseConfig';
 import {
   STORE_CONFIG,
   type Product,
@@ -8,6 +12,19 @@ import {
   type CategoryName,
   type CategorySlug,
 } from '../data/storeData';
+
+const inflightStorefrontRequests = new Map<string, Promise<unknown>>();
+
+function deduplicateRequest<T>(key: string, factory: () => Promise<T>): Promise<T> {
+  const existing = inflightStorefrontRequests.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+
+  const promise = factory().finally(() => {
+    inflightStorefrontRequests.delete(key);
+  });
+  inflightStorefrontRequests.set(key, promise);
+  return promise;
+}
 
 export interface DatabaseProductRow {
   id: string;
@@ -236,31 +253,31 @@ export async function fetchStorefrontCategories(): Promise<{
     return { categories: [], hasLiveCategories: false };
   }
 
-  try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('*')
-      .eq('is_active', true)
-      .order('name');
+  return deduplicateRequest('storefront:categories', async () => {
+    try {
+      const { data, error } = await publicSupabaseGet<DatabaseCategoryRow[]>(
+        'categories?select=*&is_active=eq.true&order=name.asc'
+      );
 
-    if (error) {
-      console.warn('Could not load categories from Supabase:', error.message);
-      return { categories: [], hasLiveCategories: false, error: error.message };
+      if (error) {
+        console.warn('Could not load categories from Supabase:', error);
+        return { categories: [], hasLiveCategories: false, error };
+      }
+
+      if (data && data.length > 0) {
+        return {
+          categories: data.map(mapDatabaseCategoryToItem),
+          hasLiveCategories: true,
+        };
+      }
+
+      return { categories: [], hasLiveCategories: false };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not load categories';
+      console.warn('Could not load categories from Supabase:', message);
+      return { categories: [], hasLiveCategories: false, error: message };
     }
-
-    if (data && data.length > 0) {
-      return {
-        categories: data.map(mapDatabaseCategoryToItem),
-        hasLiveCategories: true,
-      };
-    }
-
-    return { categories: [], hasLiveCategories: false };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not load categories';
-    console.warn('Could not load categories from Supabase:', message);
-    return { categories: [], hasLiveCategories: false, error: message };
-  }
+  });
 }
 
 /**
@@ -274,26 +291,26 @@ export async function fetchStorefrontProductsWithStatus(): Promise<{
     return { products: [] };
   }
 
-  try {
-    const { data: dbRows, error } = await supabase
-      .from('products')
-      .select('*, categories(id, name, slug)')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false });
+  return deduplicateRequest('storefront:products', async () => {
+    try {
+      const { data: dbRows, error } = await publicSupabaseGet<DatabaseProductRow[]>(
+        'products?select=*%2Ccategories%28id%2Cname%2Cslug%29&is_active=eq.true&order=created_at.desc'
+      );
 
-    if (error) {
-      console.warn('Could not retrieve products from Supabase:', error.message);
-      return { products: [], error: error.message };
+      if (error) {
+        console.warn('Could not retrieve products from Supabase:', error);
+        return { products: [], error };
+      }
+
+      return {
+        products: (dbRows || []).map((row) => mapDatabaseProductToProduct(row)),
+      };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not retrieve products';
+      console.warn('Could not retrieve products from Supabase:', message);
+      return { products: [], error: message };
     }
-
-    return {
-      products: (dbRows || []).map((row) => mapDatabaseProductToProduct(row)),
-    };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not retrieve products';
-    console.warn('Could not retrieve products from Supabase:', message);
-    return { products: [], error: message };
-  }
+  });
 }
 
 /**
@@ -306,29 +323,49 @@ export async function fetchStorefrontProducts(): Promise<Product[]> {
 
 /**
  * Fetches a single product by slug or UUID for detail view or admin edit view.
+ * When `includeDrafts` is true (admin edit view), uses the authenticated Supabase client.
  */
-export async function fetchProductBySlug(slugOrId: string): Promise<Product | null> {
+export async function fetchProductBySlug(
+  slugOrId: string,
+  includeDrafts = false
+): Promise<Product | null> {
   if (!isSupabaseConfigured()) {
     return null;
   }
 
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId);
 
-  try {
-    const query = supabase.from('products').select('*, categories(id, name, slug)');
+  return deduplicateRequest(`product:${includeDrafts ? 'admin' : 'public'}:${slugOrId}`, async () => {
+    try {
+      if (includeDrafts) {
+        const supabase = await getSupabaseClient();
+        const query = supabase.from('products').select('*, categories(id, name, slug)');
+        const { data, error } = isUuid
+          ? await query.eq('id', slugOrId).maybeSingle()
+          : await query.eq('slug', slugOrId).maybeSingle();
 
-    const { data, error } = isUuid
-      ? await query.eq('id', slugOrId).maybeSingle()
-      : await query.eq('slug', slugOrId).maybeSingle();
+        if (!error && data) {
+          return mapDatabaseProductToProduct(data);
+        }
+        return null;
+      }
 
-    if (!error && data) {
-      return mapDatabaseProductToProduct(data);
+      const col = isUuid ? 'id' : 'slug';
+      const { data, error } = await publicSupabaseGet<DatabaseProductRow[]>(
+        `products?select=*%2Ccategories%28id%2Cname%2Cslug%29&${col}=eq.${encodeURIComponent(
+          slugOrId
+        )}&is_active=eq.true&limit=1`
+      );
+
+      if (!error && Array.isArray(data) && data.length > 0) {
+        return mapDatabaseProductToProduct(data[0]);
+      }
+    } catch (err) {
+      console.warn(`Error fetching product "${slugOrId}" from Supabase:`, err);
     }
-  } catch (err) {
-    console.warn(`Error fetching product "${slugOrId}" from Supabase:`, err);
-  }
 
-  return null;
+    return null;
+  });
 }
 
 /**
@@ -341,6 +378,7 @@ export async function fetchAdminProductsList(): Promise<{
   error?: string;
 }> {
   try {
+    const supabase = await getSupabaseClient();
     const { data: dbRows, error } = await supabase
       .from('products')
       .select('*, categories(id, name, slug)')
@@ -392,6 +430,7 @@ export async function updateProductRecord(
   expectedUpdatedAt?: string | null
 ): Promise<{ success: boolean; conflict?: boolean; updatedAt?: string; error?: string }> {
   try {
+    const supabase = await getSupabaseClient();
     const nextUpdatedAt = new Date().toISOString();
     let query = supabase
       .from('products')
@@ -452,6 +491,7 @@ export async function deleteProductRecord(
   imageUrlsToCleanup: string[] = []
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    const supabase = await getSupabaseClient();
     const { data, error } = await supabase
       .from('products')
       .delete()
@@ -516,55 +556,56 @@ export async function fetchStoreSettings(): Promise<{
     };
   }
 
-  try {
-    const { data, error } = await supabase
-      .from('store_settings')
-      .select('*')
-      .limit(1)
-      .maybeSingle();
-
-    if (!error && data) {
-      const cleanNumber = String(data.whatsapp_number || STORE_CONFIG.whatsappNumber).replace(
-        /[^0-9]/g,
-        ''
+  return deduplicateRequest('storefront:settings', async () => {
+    try {
+      const { data: rows, error } = await publicSupabaseGet<any[]>(
+        'store_settings?select=*&limit=1'
       );
-      const hoursText =
-        typeof data.business_hours === 'string'
-          ? data.business_hours
-          : typeof data.business_hours === 'object' && data.business_hours !== null
-          ? data.business_hours.display || data.business_hours.text || JSON.stringify(data.business_hours)
-          : STORE_CONFIG.businessHoursPlaceholder;
+      const data = Array.isArray(rows) ? rows[0] : null;
 
-      return {
-        config: {
-          brandName: data.brand_name || STORE_CONFIG.brandName,
-          tagline: data.tagline || STORE_CONFIG.tagline,
-          whatsappNumber: cleanNumber || STORE_CONFIG.whatsappNumber,
-          whatsappDisplayPlaceholder: resolveWhatsAppDisplay(
-            data.whatsapp_display,
-            cleanNumber,
-            STORE_CONFIG.whatsappDisplayPlaceholder
-          ),
-          emailPlaceholder: data.email || STORE_CONFIG.emailPlaceholder,
-          addressPlaceholder: data.address || STORE_CONFIG.addressPlaceholder,
-          businessHoursPlaceholder: hoursText || STORE_CONFIG.businessHoursPlaceholder,
-          sampleInventoryNotice: '',
-        },
-        rowId: data.id ?? null,
-        updatedAt: data.updated_at ?? null,
-        isLive: true,
-      };
+      if (!error && data) {
+        const cleanNumber = String(data.whatsapp_number || STORE_CONFIG.whatsappNumber).replace(
+          /[^0-9]/g,
+          ''
+        );
+        const hoursText =
+          typeof data.business_hours === 'string'
+            ? data.business_hours
+            : typeof data.business_hours === 'object' && data.business_hours !== null
+            ? data.business_hours.display || data.business_hours.text || JSON.stringify(data.business_hours)
+            : STORE_CONFIG.businessHoursPlaceholder;
+
+        return {
+          config: {
+            brandName: data.brand_name || STORE_CONFIG.brandName,
+            tagline: data.tagline || STORE_CONFIG.tagline,
+            whatsappNumber: cleanNumber || STORE_CONFIG.whatsappNumber,
+            whatsappDisplayPlaceholder: resolveWhatsAppDisplay(
+              data.whatsapp_display,
+              cleanNumber,
+              STORE_CONFIG.whatsappDisplayPlaceholder
+            ),
+            emailPlaceholder: data.email || STORE_CONFIG.emailPlaceholder,
+            addressPlaceholder: data.address || STORE_CONFIG.addressPlaceholder,
+            businessHoursPlaceholder: hoursText || STORE_CONFIG.businessHoursPlaceholder,
+            sampleInventoryNotice: '',
+          },
+          rowId: data.id ?? null,
+          updatedAt: data.updated_at ?? null,
+          isLive: true,
+        };
+      }
+    } catch (err) {
+      console.warn('Could not load store_settings from Supabase, using defaults:', err);
     }
-  } catch (err) {
-    console.warn('Could not load store_settings from Supabase, using defaults:', err);
-  }
 
-  return {
-    config: cleanDefaultConfig,
-    rowId: null,
-    updatedAt: null,
-    isLive: false,
-  };
+    return {
+      config: cleanDefaultConfig,
+      rowId: null,
+      updatedAt: null,
+      isLive: false,
+    };
+  });
 }
 
 /**
@@ -589,6 +630,7 @@ export async function saveStoreSettingsRecord(
   error?: string;
 }> {
   try {
+    const supabase = await getSupabaseClient();
     const normalizedHours = { display: payload.business_hours };
     const cleanPhone = payload.whatsapp_number.replace(/[^0-9]/g, '');
     const formattedDisplay = formatWhatsAppDisplay(cleanPhone);
@@ -783,6 +825,7 @@ export async function ensureStoreSettingsInitialized(): Promise<{
   error?: string;
 }> {
   try {
+    const supabase = await getSupabaseClient();
     const { data, error } = await supabase.from('store_settings').select('id').limit(1);
     if (error) {
       return { created: false, error: error.message };
@@ -916,6 +959,34 @@ export function getDistinctGalleryItems(
   }
 
   return result;
+}
+
+/**
+ * Extracts a responsive `srcSet` string (thumb 200w / card 400w / detail 800w)
+ * for card and grid thumbnails from a product's stored WebP variant URLs.
+ */
+export function getCardImageSrcSet(product: Pick<Product, 'gallery' | 'image'>): string | undefined {
+  const candidates: Array<{ url: string; width: number }> = [];
+  const seen = new Set<number>();
+
+  for (const item of product.gallery || []) {
+    const url = (item?.url || '').trim();
+    if (!url) continue;
+    const match = url.match(VARIANT_URL_PATTERN);
+    if (!match) continue;
+    const variant = match[2].toLowerCase();
+    if (variant === 'thumb' || variant === 'card' || variant === 'detail') {
+      const w = VARIANT_ORDER[variant]?.width;
+      if (w && !seen.has(w)) {
+        seen.add(w);
+        candidates.push({ url, width: w });
+      }
+    }
+  }
+
+  if (candidates.length < 2) return undefined;
+  candidates.sort((a, b) => a.width - b.width);
+  return candidates.map((c) => `${c.url} ${c.width}w`).join(', ');
 }
 
 /**

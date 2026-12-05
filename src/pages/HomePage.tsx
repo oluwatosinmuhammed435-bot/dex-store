@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
@@ -11,17 +10,29 @@ import {
   ShoppingBag,
   Sparkles,
 } from 'lucide-react';
-import { HERO_SHOWCASE_IMAGE, PROMOTIONAL_BANNER, type Product } from '../data/storeData';
+import {
+  HERO_SHOWCASE_IMAGE,
+  HERO_SHOWCASE_SIZES,
+  HERO_SHOWCASE_SRCSET,
+  PROMOTIONAL_BANNER,
+  type Product,
+} from '../data/storeData';
 import { CategoryCard } from '../components/CategoryCard';
 import { ProductCard } from '../components/ProductCard';
 import { ProductImage } from '../components/ProductImage';
 import { ProductCarouselRail } from '../components/ProductCarouselRail';
-import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
 import { Button, EmptyState, ProductCardSkeleton, Skeleton } from '../components/ui';
 import { buildWhatsAppGeneralUrl } from '../utils/catalogue';
+import { prefetchRoute } from '../utils/routePrefetch';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+
+const INITIAL_HOME_GRID_LIMIT = 12;
+
+const ProductQuickViewModal = lazy(() =>
+  import('../components/ProductQuickViewModal').then((m) => ({ default: m.ProductQuickViewModal }))
+);
 
 export const HomePage: React.FC = () => {
   const { openCartDrawer, totalItems } = useCart();
@@ -35,26 +46,69 @@ export const HomePage: React.FC = () => {
     refreshStoreData,
   } = useStoreData();
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [showAllGridProducts, setShowAllGridProducts] = useState(false);
+  const [showBelowFoldSections, setShowBelowFoldSections] = useState(false);
+
+  // Paint Hero + Featured Rail first, then mount below-the-fold sections in a separate frame
+  useEffect(() => {
+    if (products.length === 0) {
+      setShowBelowFoldSections(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setShowBelowFoldSections(true);
+    }, 40);
+    return () => window.clearTimeout(timer);
+  }, [products.length > 0]);
 
   useDocumentTitle('', storeConfig.brandName);
 
-  const featuredProducts = products.filter((p) => p.featured);
-  const recentlyAddedProducts = [...products].sort(
-    (a, b) => b.createdAtOrder - a.createdAtOrder
+  const featuredProducts = useMemo(
+    () => products.filter((p) => p.featured).slice(0, 8),
+    [products]
   );
 
-  // Build up to 2 dynamic department rails from active categories that contain products
-  const dynamicCategoryRails = categories
-    .map((cat) => ({
-      category: cat,
-      items: recentlyAddedProducts.filter((p) => p.categorySlug === cat.slug),
-    }))
-    .filter((entry) => entry.items.length > 0)
-    .slice(0, 2);
+  const recentlyAddedProducts = useMemo(
+    () => [...products].sort((a, b) => b.createdAtOrder - a.createdAtOrder),
+    [products]
+  );
 
-  const generalWhatsAppUrl = buildWhatsAppGeneralUrl(
-    `Hello ${storeConfig.brandName}, I have an enquiry regarding your product catalogue.`,
-    storeConfig.whatsappNumber
+  const productCountByCategory = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of products) {
+      counts.set(p.categorySlug, (counts.get(p.categorySlug) ?? 0) + 1);
+    }
+    return counts;
+  }, [products]);
+
+  // Build up to 2 dynamic department rails from active categories that contain products
+  const dynamicCategoryRails = useMemo(
+    () =>
+      categories
+        .map((cat) => ({
+          category: cat,
+          items: recentlyAddedProducts.filter((p) => p.categorySlug === cat.slug).slice(0, 8),
+        }))
+        .filter((entry) => entry.items.length > 0)
+        .slice(0, 2),
+    [categories, recentlyAddedProducts]
+  );
+
+  const visibleGridProducts = useMemo(
+    () =>
+      showAllGridProducts
+        ? recentlyAddedProducts
+        : recentlyAddedProducts.slice(0, INITIAL_HOME_GRID_LIMIT),
+    [recentlyAddedProducts, showAllGridProducts]
+  );
+
+  const generalWhatsAppUrl = useMemo(
+    () =>
+      buildWhatsAppGeneralUrl(
+        `Hello ${storeConfig.brandName}, I have an enquiry regarding your product catalogue.`,
+        storeConfig.whatsappNumber
+      ),
+    [storeConfig.brandName, storeConfig.whatsappNumber]
   );
 
   const trustPillars = [
@@ -82,28 +136,27 @@ export const HomePage: React.FC = () => {
 
   return (
     <div>
-      {/* Quick View Modal / Adaptive Bottom Sheet */}
-      <ProductQuickViewModal
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      {/* Quick View Modal / Adaptive Bottom Sheet (lazy loaded on first open) */}
+      {quickViewProduct && (
+        <Suspense fallback={null}>
+          <ProductQuickViewModal
+            product={quickViewProduct}
+            onClose={() => setQuickViewProduct(null)}
+          />
+        </Suspense>
+      )}
 
       {/* 1. HERO SECTION */}
       <section className="relative overflow-hidden bg-gradient-to-b from-[#EFF8F2] via-[#F7FAF8] to-[#FFFFFF] border-b border-[#E2EAE5]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 dex-hero-grid [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_78%)]"
+          className="pointer-events-none absolute inset-0 dex-hero-grid opacity-70"
         />
 
         <div className="relative max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-9 lg:gap-12 items-center">
             {/* Editorial Copy Column */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 space-y-5 sm:space-y-6"
-            >
+            <div className="lg:col-span-6 space-y-5 sm:space-y-6">
               <div className="space-y-3.5">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFFFFF] border border-[#C6E5D2] text-[#176B45] text-[11px] sm:text-xs font-semibold shadow-2xs">
                   <Sparkles className="w-3.5 h-3.5 text-[#279B62]" aria-hidden="true" />
@@ -122,6 +175,8 @@ export const HomePage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <Link
                   to="/shop"
+                  onMouseEnter={() => prefetchRoute('/shop')}
+                  onFocus={() => prefetchRoute('/shop')}
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 sm:px-6 text-xs sm:text-sm font-semibold text-[#FFFFFF] bg-[#176B45] rounded-xl hover:bg-[#123D2A] shadow-xs whitespace-nowrap shrink-0 min-h-[44px] dex-press"
                 >
                   <span>Shop Catalogue</span>
@@ -138,37 +193,43 @@ export const HomePage: React.FC = () => {
                 </button>
               </div>
 
-              {/* Department Quick Links — rendered only when live categories exist */}
-              {categories.length > 0 && (
+              {/* Department Quick Links — fixed-height single rail on mobile prevents CLS while loading */}
+              {(isLoading || categories.length > 0) && (
                 <div className="pt-3 border-t border-[#E2EAE5] space-y-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5C6B62] block">
                     Browse Departments
                   </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {categories.map((cat) => (
-                      <Link
-                        key={cat.id}
-                        to={`/shop?category=${cat.slug}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFFFF] border border-[#E2EAE5] hover:border-[#B8DCC5] hover:bg-[#EAF5EE] text-xs font-semibold text-[#123D2A] transition-colors dex-press min-h-[36px]"
-                      >
-                        <span>{cat.name}</span>
-                      </Link>
-                    ))}
+                  <div className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-h-[38px]">
+                    {categories.length > 0
+                      ? categories.map((cat) => (
+                          <Link
+                            key={cat.id}
+                            to={`/shop?category=${cat.slug}`}
+                            onMouseEnter={() => prefetchRoute('/shop')}
+                            onFocus={() => prefetchRoute('/shop')}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFFFF] border border-[#E2EAE5] hover:border-[#B8DCC5] hover:bg-[#EAF5EE] text-xs font-semibold text-[#123D2A] transition-colors dex-press min-h-[36px] whitespace-nowrap shrink-0"
+                          >
+                            <span>{cat.name}</span>
+                          </Link>
+                        ))
+                      : Array.from({ length: 4 }).map((_, idx) => (
+                          <Skeleton key={idx} className="h-[36px] w-24 rounded-full shrink-0" />
+                        ))}
                   </div>
                 </div>
               )}
-            </motion.div>
+            </div>
 
             {/* Visual Showcase Column */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.985 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6"
-            >
+            <div className="lg:col-span-6">
               <div className="rounded-2xl overflow-hidden border border-[#C6E5D2] bg-[#0E3021] dex-surface-elevated">
                 <ProductImage
                   src={HERO_SHOWCASE_IMAGE}
+                  srcSet={HERO_SHOWCASE_SRCSET}
+                  sizes={HERO_SHOWCASE_SIZES}
+                  width={1120}
+                  height={751}
+                  decoding="async"
                   alt="DEX STORES curated clothing, leather sneakers, structured bag, and fashion accessories on travertine display"
                   aspectClassName="aspect-[16/10] sm:aspect-[16/9] lg:aspect-[5/4]"
                   priority
@@ -203,7 +264,7 @@ export const HomePage: React.FC = () => {
                   </a>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -287,7 +348,7 @@ export const HomePage: React.FC = () => {
               <ProductCarouselRail
                 title="Featured Products"
                 subtitle="Swipe left or right to preview products and add to cart"
-                products={featuredProducts.length > 0 ? featuredProducts : products}
+                products={featuredProducts.length > 0 ? featuredProducts : products.slice(0, 8)}
                 viewAllLink="/shop"
                 viewAllLabel="See All"
                 accentTone="forest"
@@ -295,56 +356,79 @@ export const HomePage: React.FC = () => {
               />
 
               {/* Dynamic Department Rails synced with active categories */}
-              {dynamicCategoryRails.map(({ category, items }, index) => (
-                <ProductCarouselRail
-                  key={category.id || category.slug}
-                  title={category.name}
-                  subtitle={`Explore curated ${category.name.toLowerCase()} listings`}
-                  products={items}
-                  viewAllLink={`/shop?category=${encodeURIComponent(category.slug)}`}
-                  viewAllLabel="Explore"
-                  accentTone={index % 2 === 0 ? 'mint' : 'fresh'}
-                  onQuickView={setQuickViewProduct}
-                />
-              ))}
-
-              {/* Compact Storefront Feed Grid */}
-              <div className="pt-3 space-y-4">
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-semibold text-[#176B45] uppercase tracking-wider">
-                      Complete Feed
-                    </p>
-                    <h2 className="text-xl sm:text-2xl font-bold text-[#17231C] tracking-tight mt-0.5">
-                      All Available Products
-                    </h2>
-                  </div>
-                  <Link
-                    to="/shop"
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#176B45] hover:text-[#123D2A] whitespace-nowrap shrink-0 py-1"
-                  >
-                    <span>Filter &amp; Sort</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                  {recentlyAddedProducts.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
+              {showBelowFoldSections && (
+                <>
+                  {dynamicCategoryRails.map(({ category, items }, index) => (
+                    <ProductCarouselRail
+                      key={category.id || category.slug}
+                      title={category.name}
+                      subtitle={`Explore curated ${category.name.toLowerCase()} listings`}
+                      products={items}
+                      viewAllLink={`/shop?category=${encodeURIComponent(category.slug)}`}
+                      viewAllLabel="Explore"
+                      accentTone={index % 2 === 0 ? 'mint' : 'fresh'}
                       onQuickView={setQuickViewProduct}
                     />
                   ))}
-                </div>
-              </div>
+
+                  {/* Compact Storefront Feed Grid */}
+                  <div className="pt-3 space-y-4">
+                    <div className="flex items-end justify-between gap-4">
+                      <div>
+                        <p className="text-xs font-semibold text-[#176B45] uppercase tracking-wider">
+                          Complete Feed
+                        </p>
+                        <h2 className="text-xl sm:text-2xl font-bold text-[#17231C] tracking-tight mt-0.5">
+                          All Available Products
+                        </h2>
+                      </div>
+                      <Link
+                        to="/shop"
+                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#176B45] hover:text-[#123D2A] whitespace-nowrap shrink-0 py-1"
+                      >
+                        <span>Filter &amp; Sort</span>
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </Link>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                      {visibleGridProducts.map((product) => (
+                        <ProductCard
+                          key={product.id}
+                          product={product}
+                          onQuickView={setQuickViewProduct}
+                        />
+                      ))}
+                    </div>
+
+                    {!showAllGridProducts && recentlyAddedProducts.length > INITIAL_HOME_GRID_LIMIT && (
+                      <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                        <Button
+                          variant="outline"
+                          onClick={() => setShowAllGridProducts(true)}
+                        >
+                          Show All {recentlyAddedProducts.length} Products
+                        </Button>
+                        <Link
+                          to="/shop"
+                          onMouseEnter={() => prefetchRoute('/shop')}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#176B45] hover:text-[#123D2A] min-h-[44px]"
+                        >
+                          <span>Browse with Filters</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>
       </section>
 
       {/* 3. CATEGORY DIRECTORY SECTION — shown when loading or categories exist */}
-      {(isLoading || categories.length > 0) && (
+      {(isLoading || (showBelowFoldSections && categories.length > 0)) && (
         <section className="py-12 sm:py-16 bg-[#FFFFFF] border-b border-[#E2EAE5]">
           <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 space-y-7">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -380,16 +464,13 @@ export const HomePage: React.FC = () => {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-                {categories.map((category) => {
-                  const count = products.filter((p) => p.categorySlug === category.slug).length;
-                  return (
-                    <CategoryCard
-                      key={category.id}
-                      category={category}
-                      productCount={count}
-                    />
-                  );
-                })}
+                {categories.map((category) => (
+                  <CategoryCard
+                    key={category.id}
+                    category={category}
+                    productCount={productCountByCategory.get(category.slug) ?? 0}
+                  />
+                ))}
               </div>
             )}
           </div>

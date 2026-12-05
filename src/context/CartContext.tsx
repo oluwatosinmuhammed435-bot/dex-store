@@ -1,6 +1,13 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { type Product } from '../data/storeData';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured } from '../lib/supabaseConfig';
 import {
   addItemToCart,
   calculateCartTotals,
@@ -18,22 +25,36 @@ interface StoredCartEntry {
   product?: Product;
 }
 
-interface CartContextValue {
-  items: CartItem[];
-  totalItems: number;
-  subtotalNgn: number;
-  isCartDrawerOpen: boolean;
-  lastAddedMessage: string | null;
+interface CartActionsValue {
   addToCart: (product: Product, quantity?: number, openDrawer?: boolean) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
+}
+
+interface CartDrawerValue {
+  isCartDrawerOpen: boolean;
   openCartDrawer: () => void;
   closeCartDrawer: () => void;
+}
+
+interface CartItemsStateValue {
+  items: CartItem[];
+  totalItems: number;
+  subtotalNgn: number;
   getItemQuantity: (productId: string) => number;
 }
 
-const CartContext = createContext<CartContextValue | undefined>(undefined);
+interface CartContextValue
+  extends CartItemsStateValue,
+    CartActionsValue,
+    CartDrawerValue {
+  lastAddedMessage: string | null;
+}
+
+const CartItemsContext = createContext<CartItemsStateValue | undefined>(undefined);
+const CartActionsContext = createContext<CartActionsValue | undefined>(undefined);
+const CartDrawerContext = createContext<CartDrawerValue | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { products: liveCatalogProducts, isLoading: isStoreLoading, error: storeError } =
@@ -60,7 +81,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
-  const [lastAddedMessage, setLastAddedMessage] = useState<string | null>(null);
 
   // Sync cart items whenever authoritative storefront catalogue refreshes
   // Ensures edited prices, titles, images, availability, or deleted/unpublished items stay accurate
@@ -68,6 +88,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isStoreLoading) return;
 
     const configured = isSupabaseConfigured();
+    const productById = new Map<string, Product>();
+    for (const p of liveCatalogProducts) {
+      productById.set(p.id, p);
+    }
 
     setItems((prev) => {
       if (prev.length === 0) return prev;
@@ -80,15 +104,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           continue;
         }
 
-        if (liveCatalogProducts.length > 0) {
-          const match = liveCatalogProducts.find((p) => p.id === item.product.id);
+        if (productById.size > 0) {
+          const match = productById.get(item.product.id);
           if (match) {
             if (
               match.priceNgn !== item.product.priceNgn ||
               match.name !== item.product.name ||
               match.image !== item.product.image ||
               match.availability !== item.product.availability ||
-              match.category !== item.product.category
+              match.category !== item.product.category ||
+              match.stockQuantity !== item.product.stockQuantity
             ) {
               changed = true;
               next.push({ ...item, product: match });
@@ -126,67 +151,124 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [items]);
 
-  useEffect(() => {
-    if (!lastAddedMessage) return;
-    const timer = window.setTimeout(() => setLastAddedMessage(null), 2800);
-    return () => window.clearTimeout(timer);
-  }, [lastAddedMessage]);
+  const openCartDrawer = useCallback(() => setIsCartDrawerOpen(true), []);
+  const closeCartDrawer = useCallback(() => setIsCartDrawerOpen(false), []);
 
-  const addToCart = (product: Product, quantity = 1, openDrawer = false) => {
-    setItems((prev) => addItemToCart(prev, product, quantity));
-    setLastAddedMessage(`Added "${product.name}" to cart`);
-    if (openDrawer) {
-      setIsCartDrawerOpen(true);
-    }
-  };
+  const addToCart = useCallback(
+    (product: Product, quantity = 1, openDrawer = false) => {
+      setItems((prev) => addItemToCart(prev, product, quantity));
+      if (openDrawer) {
+        setIsCartDrawerOpen(true);
+      }
+    },
+    []
+  );
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = useCallback((productId: string, quantity: number) => {
     setItems((prev) => updateCartItemQuantity(prev, productId, quantity));
-  };
+  }, []);
 
-  const removeFromCart = (productId: string) => {
+  const removeFromCart = useCallback((productId: string) => {
     setItems((prev) => removeCartItem(prev, productId));
-  };
+  }, []);
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setItems([]);
-  };
+  }, []);
 
-  const openCartDrawer = () => setIsCartDrawerOpen(true);
-  const closeCartDrawer = () => setIsCartDrawerOpen(false);
+  const quantityById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of items) {
+      map.set(item.product.id, item.quantity);
+    }
+    return map;
+  }, [items]);
 
-  const getItemQuantity = (productId: string): number => {
-    return items.find((i) => i.product.id === productId)?.quantity ?? 0;
-  };
+  const getItemQuantity = useCallback(
+    (productId: string): number => quantityById.get(productId) ?? 0,
+    [quantityById]
+  );
 
   const { totalItems, subtotalNgn } = useMemo(() => calculateCartTotals(items), [items]);
 
+  const itemsValue = useMemo<CartItemsStateValue>(
+    () => ({
+      items,
+      totalItems,
+      subtotalNgn,
+      getItemQuantity,
+    }),
+    [items, totalItems, subtotalNgn, getItemQuantity]
+  );
+
+  const actionsValue = useMemo<CartActionsValue>(
+    () => ({
+      addToCart,
+      updateQuantity,
+      removeFromCart,
+      clearCart,
+    }),
+    [addToCart, updateQuantity, removeFromCart, clearCart]
+  );
+
+  const drawerValue = useMemo<CartDrawerValue>(
+    () => ({
+      isCartDrawerOpen,
+      openCartDrawer,
+      closeCartDrawer,
+    }),
+    [isCartDrawerOpen, openCartDrawer, closeCartDrawer]
+  );
+
   return (
-    <CartContext.Provider
-      value={{
-        items,
-        totalItems,
-        subtotalNgn,
-        isCartDrawerOpen,
-        lastAddedMessage,
-        addToCart,
-        updateQuantity,
-        removeFromCart,
-        clearCart,
-        openCartDrawer,
-        closeCartDrawer,
-        getItemQuantity,
-      }}
-    >
-      {children}
-    </CartContext.Provider>
+    <CartActionsContext.Provider value={actionsValue}>
+      <CartDrawerContext.Provider value={drawerValue}>
+        <CartItemsContext.Provider value={itemsValue}>
+          {children}
+        </CartItemsContext.Provider>
+      </CartDrawerContext.Provider>
+    </CartActionsContext.Provider>
   );
 };
 
-export function useCart(): CartContextValue {
-  const ctx = useContext(CartContext);
+export function useCartActions(): CartActionsValue {
+  const ctx = useContext(CartActionsContext);
   if (!ctx) {
-    throw new Error('useCart must be used within a CartProvider');
+    throw new Error('useCartActions must be used within a CartProvider');
   }
   return ctx;
+}
+
+export function useCartDrawer(): CartDrawerValue {
+  const ctx = useContext(CartDrawerContext);
+  if (!ctx) {
+    throw new Error('useCartDrawer must be used within a CartProvider');
+  }
+  return ctx;
+}
+
+export function useCartItemQuantity(productId: string): number {
+  const ctx = useContext(CartItemsContext);
+  if (!ctx) {
+    throw new Error('useCartItemQuantity must be used within a CartProvider');
+  }
+  return ctx.getItemQuantity(productId);
+}
+
+export function useCart(): CartContextValue {
+  const itemsCtx = useContext(CartItemsContext);
+  const actionsCtx = useContext(CartActionsContext);
+  const drawerCtx = useContext(CartDrawerContext);
+  if (!itemsCtx || !actionsCtx || !drawerCtx) {
+    throw new Error('useCart must be used within a CartProvider');
+  }
+  return useMemo(
+    () => ({
+      ...itemsCtx,
+      ...actionsCtx,
+      ...drawerCtx,
+      lastAddedMessage: null,
+    }),
+    [itemsCtx, actionsCtx, drawerCtx]
+  );
 }

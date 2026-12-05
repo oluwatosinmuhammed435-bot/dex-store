@@ -1,26 +1,31 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { CategoryItem } from '../data/storeData';
 import { ProductImage } from './ProductImage';
 import { Badge } from './ui';
+import { prefetchRoute } from '../utils/routePrefetch';
 
 interface CategoryCardProps {
   category: CategoryItem;
   productCount: number;
 }
 
-export const CategoryCard: React.FC<CategoryCardProps> = ({ category, productCount }) => {
+const CategoryCardComponent: React.FC<CategoryCardProps> = ({ category, productCount }) => {
   return (
     <article className="group flex flex-col bg-[#FFFFFF] border border-[#E2EAE5] rounded-2xl overflow-hidden shadow-xs dex-card-interactive">
       <Link
         to={`/shop?category=${category.slug}`}
+        onMouseEnter={() => prefetchRoute('/shop')}
+        onFocus={() => prefetchRoute('/shop')}
         className="block overflow-hidden bg-[#F7FAF8] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#176B45]"
         aria-label={`Explore ${category.name}`}
       >
         <ProductImage
           src={category.image}
           alt={category.name}
+          width={800}
+          height={500}
           aspectClassName="aspect-[16/10]"
           className="group-hover:scale-[1.03]"
         />
@@ -66,3 +71,5 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, productCou
     </article>
   );
 };
+
+export const CategoryCard = memo(CategoryCardComponent);

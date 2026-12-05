@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Eye, MessageCircle, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { Product } from '../data/storeData';
 import { buildWhatsAppOrderUrl, formatNaira } from '../utils/catalogue';
-import { getMaxOrderQuantity } from '../utils/productService';
+import { getCardImageSrcSet, getMaxOrderQuantity } from '../utils/productService';
+import { prefetchRoute } from '../utils/routePrefetch';
 import { ProductImage } from './ProductImage';
-import { useCart } from '../context/CartContext';
+import { useCartActions, useCartDrawer, useCartItemQuantity } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
 import { useToast } from '../context/ToastContext';
 import { Badge, getAvailabilityBadgeVariant } from './ui';
@@ -14,35 +15,63 @@ interface ProductCardProps {
   product: Product;
   compact?: boolean;
   onQuickView?: (product: Product) => void;
+  priority?: boolean;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
+const ProductCardComponent: React.FC<ProductCardProps> = ({
   product,
   compact = false,
   onQuickView,
+  priority = false,
 }) => {
-  const { addToCart, updateQuantity, getItemQuantity, openCartDrawer } = useCart();
+  const { addToCart, updateQuantity } = useCartActions();
+  const { openCartDrawer } = useCartDrawer();
+  const quantityInCart = useCartItemQuantity(product.id);
   const { storeConfig } = useStoreData();
   const { showToast } = useToast();
   const [justAdded, setJustAdded] = useState(false);
+  const timerRef = useRef<number | null>(null);
 
-  const quantityInCart = getItemQuantity(product.id);
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
   const isOutOfStock = product.availability === 'Out of Stock';
   const maxQty = getMaxOrderQuantity(product);
+  const cardSrcSet = useMemo(() => getCardImageSrcSet(product), [product.gallery, product.image]);
+  const cardSizes = compact
+    ? '(max-width: 640px) 162px, 224px'
+    : '(max-width: 640px) 46vw, (max-width: 1024px) 31vw, 270px';
 
-  const whatsappUrl = buildWhatsAppOrderUrl(
-    {
-      productName: product.name,
-      priceNgn: product.priceNgn,
-      quantity: Math.max(1, quantityInCart),
-      reference: product.reference,
-      category: product.category,
-    },
-    storeConfig.whatsappNumber,
-    storeConfig.brandName
+  const whatsappUrl = useMemo(
+    () =>
+      buildWhatsAppOrderUrl(
+        {
+          productName: product.name,
+          priceNgn: product.priceNgn,
+          quantity: Math.max(1, quantityInCart),
+          reference: product.reference,
+          category: product.category,
+        },
+        storeConfig.whatsappNumber,
+        storeConfig.brandName
+      ),
+    [
+      product.name,
+      product.priceNgn,
+      quantityInCart,
+      product.reference,
+      product.category,
+      storeConfig.whatsappNumber,
+      storeConfig.brandName,
+    ]
   );
 
-  const handleAddToCart = () => {
+  const handleAddToCart = useCallback(() => {
     addToCart(product, 1, false);
     setJustAdded(true);
     showToast({
@@ -52,8 +81,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       actionLabel: 'View Cart',
       onAction: openCartDrawer,
     });
-    window.setTimeout(() => setJustAdded(false), 1100);
-  };
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => setJustAdded(false), 1100);
+  }, [addToCart, product, showToast, openCartDrawer]);
 
   return (
     <article className="group w-full min-w-0 flex flex-col justify-between bg-[#FFFFFF] border border-[#E2EAE5] rounded-2xl overflow-hidden shadow-xs dex-card-interactive">
@@ -62,20 +94,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="relative bg-[#F7FAF8] overflow-hidden">
           <Link
             to={`/product/${product.slug}`}
+            onMouseEnter={() => prefetchRoute(`/product/${product.slug}`)}
+            onFocus={() => prefetchRoute(`/product/${product.slug}`)}
             className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#176B45]"
             aria-label={`View details for ${product.name}`}
           >
             <ProductImage
               src={product.image}
+              srcSet={cardSrcSet}
+              sizes={cardSizes}
+              width={400}
+              height={400}
               alt={product.name}
               aspectClassName="aspect-square"
+              priority={priority}
               className="group-hover:scale-[1.03]"
             />
           </Link>
 
           {/* Subtle Top-Left Featured Pill */}
           {product.featured && !compact && (
-            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-bold bg-[#FFFFFF]/95 backdrop-blur-xs text-[#123D2A] border border-[#C6E5D2] rounded-full shadow-2xs pointer-events-none">
+            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-bold bg-[#FFFFFF]/95 text-[#123D2A] border border-[#C6E5D2] rounded-full shadow-2xs pointer-events-none">
               Featured
             </span>
           )}
@@ -87,7 +126,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               onClick={() => onQuickView(product)}
               aria-label={`Quick view ${product.name}`}
               title="Quick preview"
-              className="absolute top-2 right-2 w-9 h-9 rounded-full bg-[#FFFFFF]/95 backdrop-blur-xs border border-[#E2EAE5] text-[#123D2A] hover:bg-[#EAF5EE] hover:border-[#B8DCC5] inline-flex items-center justify-center shadow-xs transition-opacity duration-150 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 dex-press"
+              className="absolute top-2 right-2 w-9 h-9 rounded-full bg-[#FFFFFF]/95 border border-[#E2EAE5] text-[#123D2A] hover:bg-[#EAF5EE] hover:border-[#B8DCC5] inline-flex items-center justify-center shadow-xs transition-opacity duration-150 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 dex-press"
             >
               <Eye className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -200,3 +239,5 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     </article>
   );
 };
+
+export const ProductCard = memo(ProductCardComponent);

@@ -102,7 +102,7 @@ export const AdminProductForm: React.FC = () => {
       try {
         const [catResult, existingProduct] = await Promise.all([
           supabase.from('categories').select('id, name, slug, is_active').order('name'),
-          editProductId ? fetchProductBySlug(editProductId) : Promise.resolve(null),
+          editProductId ? fetchProductBySlug(editProductId, true) : Promise.resolve(null),
         ]);
 
         if (!isMounted) return;
@@ -314,32 +314,49 @@ export const AdminProductForm: React.FC = () => {
 
     const uploadedPaths: string[] = [];
     const variantPublicUrls: Record<string, string> = {};
+    let completedCount = 0;
 
-    for (let i = 0; i < variantsToUpload.length; i++) {
-      const item = variantsToUpload[i];
-      onProgress?.(i, `Uploading ${item.label} (${i + 1}/${totalSteps})…`);
-      const filePath = `${storageBase}/${item.suffix}.webp`;
-      const { error: uploadError } = await supabase.storage
-        .from('product-images')
-        .upload(filePath, item.variant.blob, {
-          contentType: item.variant.blob.type || 'image/webp',
-          cacheControl: '31536000',
-          upsert: true,
-        });
+    onProgress?.(0, `Uploading 4 responsive WebP variants (${totalSteps} steps)…`);
 
-      if (uploadError) {
-        if (uploadedPaths.length > 0) {
-          await supabase.storage.from('product-images').remove(uploadedPaths);
+    const results = await Promise.all(
+      variantsToUpload.map(async (item) => {
+        const filePath = `${storageBase}/${item.suffix}.webp`;
+        const { error: uploadError } = await supabase.storage
+          .from('product-images')
+          .upload(filePath, item.variant.blob, {
+            contentType: item.variant.blob.type || 'image/webp',
+            cacheControl: '31536000',
+            upsert: true,
+          });
+
+        if (uploadError) {
+          return { key: item.key, filePath, error: uploadError.message };
         }
-        throw new Error(`Failed to upload ${item.key} image variant: ${uploadError.message}`);
-      }
 
-      uploadedPaths.push(filePath);
-      const { data: urlData } = supabase.storage
-        .from('product-images')
-        .getPublicUrl(filePath);
-      variantPublicUrls[item.key] = urlData.publicUrl;
-      onProgress?.(i + 1, `Uploaded ${item.label}`);
+        uploadedPaths.push(filePath);
+        const { data: urlData } = supabase.storage
+          .from('product-images')
+          .getPublicUrl(filePath);
+
+        completedCount += 1;
+        onProgress?.(completedCount, `Uploaded ${item.label} (${completedCount}/${totalSteps})`);
+
+        return { key: item.key, filePath, publicUrl: urlData.publicUrl };
+      })
+    );
+
+    const failed = results.find((r) => 'error' in r && r.error);
+    if (failed && 'error' in failed) {
+      if (uploadedPaths.length > 0) {
+        await supabase.storage.from('product-images').remove(uploadedPaths);
+      }
+      throw new Error(`Failed to upload ${failed.key} image variant: ${failed.error}`);
+    }
+
+    for (const r of results) {
+      if ('publicUrl' in r && r.publicUrl) {
+        variantPublicUrls[r.key] = r.publicUrl;
+      }
     }
 
     const galleryUrls: string[] = [
@@ -364,20 +381,17 @@ export const AdminProductForm: React.FC = () => {
     onProgress?: (completed: number, label: string) => void
   ) => {
     const uploadedPaths: string[] = [];
-    const finalUrls: string[] = [];
     const stamp = Date.now();
     let newIndex = 0;
+    let completedSteps = startStep;
 
-    for (const item of items) {
+    const tasks = items.map(async (item) => {
       if (item.existingUrl) {
-        finalUrls.push(item.existingUrl);
-        continue;
+        return { url: item.existingUrl };
       }
-      if (!item.blob) continue;
-      newIndex += 1;
-      const stepNum = startStep + newIndex;
-      onProgress?.(stepNum - 1, `Uploading gallery photo ${newIndex} (${stepNum}/${totalSteps})…`);
-      const filePath = `products/${slugBase}-extra-${stamp}-${newIndex}.webp`;
+      if (!item.blob) return null;
+      const idx = ++newIndex;
+      const filePath = `products/${slugBase}-extra-${stamp}-${idx}.webp`;
       const { error: uploadError } = await supabase.storage
         .from('product-images')
         .upload(filePath, item.blob, {
@@ -387,19 +401,30 @@ export const AdminProductForm: React.FC = () => {
         });
 
       if (uploadError) {
-        if (uploadedPaths.length > 0) {
-          await supabase.storage.from('product-images').remove(uploadedPaths);
-        }
-        throw new Error(`Failed to upload extra gallery image: ${uploadError.message}`);
+        return { error: uploadError.message };
       }
 
       uploadedPaths.push(filePath);
       const { data: urlData } = supabase.storage
         .from('product-images')
         .getPublicUrl(filePath);
-      finalUrls.push(urlData.publicUrl);
-      onProgress?.(stepNum, `Uploaded gallery photo ${newIndex}`);
+      completedSteps += 1;
+      onProgress?.(completedSteps, `Uploaded gallery photo ${idx} (${completedSteps}/${totalSteps})`);
+      return { url: urlData.publicUrl };
+    });
+
+    const settled = await Promise.all(tasks);
+    const failed = settled.find((r) => r && 'error' in r && r.error);
+    if (failed && 'error' in failed) {
+      if (uploadedPaths.length > 0) {
+        await supabase.storage.from('product-images').remove(uploadedPaths);
+      }
+      throw new Error(`Failed to upload extra gallery image: ${failed.error}`);
     }
+
+    const finalUrls = settled
+      .map((r) => (r && 'url' in r ? r.url : null))
+      .filter((u): u is string => Boolean(u));
 
     return { uploadedPaths, finalUrls };
   };

@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
@@ -32,34 +31,24 @@ export const CartDrawer: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKey);
   }, [isCartDrawerOpen, closeCartDrawer]);
 
-  return (
-    <AnimatePresence>
-      {isCartDrawerOpen && (
-        <div
-          className="fixed inset-0 z-50 overflow-hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Shopping Cart Drawer"
-        >
-          {/* Dimmed Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={closeCartDrawer}
-            className="fixed inset-0 bg-[#0E3021]/45 backdrop-blur-[2px] overscroll-contain"
-            aria-hidden="true"
-          />
+  if (!isCartDrawerOpen) return null;
 
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-8 sm:pl-10">
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-              className="w-screen max-w-md bg-[#FFFFFF] border-l border-[#E2EAE5] shadow-2xl flex flex-col justify-between overscroll-contain"
-            >
+  return (
+    <div
+      className="fixed inset-0 z-50 overflow-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Shopping Cart Drawer"
+    >
+      {/* Dimmed Backdrop */}
+      <div
+        onClick={closeCartDrawer}
+        className="fixed inset-0 bg-[#0E3021]/45 backdrop-blur-[2px] overscroll-contain dex-fade-in"
+        aria-hidden="true"
+      />
+
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-8 sm:pl-10">
+        <div className="w-screen max-w-md bg-[#FFFFFF] border-l border-[#E2EAE5] shadow-2xl flex flex-col justify-between overscroll-contain dex-drawer-right">
               {/* Drawer Header */}
               <div className="px-5 py-4 bg-[#F7FAF8] border-b border-[#E2EAE5] flex items-center justify-between gap-4 shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -124,17 +113,11 @@ export const CartDrawer: React.FC = () => {
                     </div>
 
                     <ul className="divide-y divide-[#E2EAE5]">
-                      <AnimatePresence initial={false}>
-                        {items.map(({ product, quantity }) => (
-                          <motion.li
-                            key={product.id}
-                            layout
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, x: 24, height: 0 }}
-                            transition={{ duration: 0.2 }}
-                            className="py-3.5 flex gap-3.5 items-start"
-                          >
+                      {items.map(({ product, quantity }) => (
+                        <li
+                          key={product.id}
+                          className="py-3.5 flex gap-3.5 items-start"
+                        >
                             <Link
                               to={`/product/${product.slug}`}
                               onClick={closeCartDrawer}
@@ -204,9 +187,8 @@ export const CartDrawer: React.FC = () => {
                                 </span>
                               </div>
                             </div>
-                          </motion.li>
-                        ))}
-                      </AnimatePresence>
+                        </li>
+                      ))}
                     </ul>
                   </div>
                 )}
@@ -248,10 +230,8 @@ export const CartDrawer: React.FC = () => {
                   </Link>
                 </div>
               )}
-            </motion.div>
-          </div>
         </div>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 };

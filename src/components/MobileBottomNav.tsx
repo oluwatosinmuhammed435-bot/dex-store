@@ -1,8 +1,8 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { motion } from 'motion/react';
 import { Home, LayoutGrid, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { prefetchRoute } from '../utils/routePrefetch';
 
 /**
  * App-like Mobile Bottom Navigation Bar (< md screens).
@@ -21,7 +21,7 @@ export const MobileBottomNav: React.FC = () => {
   return (
     <nav
       aria-label="Mobile app navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFFFF]/95 backdrop-blur-md border-t border-[#E2EAE5] shadow-[0_-6px_24px_rgba(14,48,33,0.07)] pb-safe-bottom"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFFFF]/98 border-t border-[#E2EAE5] shadow-[0_-6px_24px_rgba(14,48,33,0.07)] pb-safe-bottom"
     >
       <div className="grid grid-cols-4 items-center px-2 pt-1.5">
         {tabs.map((tab) => {
@@ -33,13 +33,13 @@ export const MobileBottomNav: React.FC = () => {
               key={tab.to}
               to={tab.to}
               end={tab.end}
+              onTouchStart={() => prefetchRoute(tab.to)}
+              onMouseEnter={() => prefetchRoute(tab.to)}
               className="relative flex flex-col items-center justify-center min-h-[52px] py-1 rounded-xl text-[11px] font-medium dex-press"
             >
               {active && !isCartDrawerOpen && (
-                <motion.span
-                  layoutId="mobile-bottom-tab-pill"
-                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                  className="absolute inset-x-2 top-1 bottom-1 rounded-xl bg-[#EAF5EE] border border-[#D9F0E2]"
+                <span
+                  className="absolute inset-x-2 top-1 bottom-1 rounded-xl bg-[#EAF5EE] border border-[#D9F0E2] transition-opacity duration-150"
                   aria-hidden="true"
                 />
               )}
@@ -68,10 +68,8 @@ export const MobileBottomNav: React.FC = () => {
           className="relative flex flex-col items-center justify-center min-h-[52px] py-1 rounded-xl text-[11px] font-medium dex-press"
         >
           {(isCartDrawerOpen || pathname === '/cart') && (
-            <motion.span
-              layoutId="mobile-bottom-tab-pill"
-              transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-              className="absolute inset-x-2 top-1 bottom-1 rounded-xl bg-[#EAF5EE] border border-[#D9F0E2]"
+            <span
+              className="absolute inset-x-2 top-1 bottom-1 rounded-xl bg-[#EAF5EE] border border-[#D9F0E2] transition-opacity duration-150"
               aria-hidden="true"
             />
           )}
@@ -83,15 +81,9 @@ export const MobileBottomNav: React.FC = () => {
               aria-hidden="true"
             />
             {totalItems > 0 && (
-              <motion.span
-                key={totalItems}
-                initial={{ scale: 0.7 }}
-                animate={{ scale: 1 }}
-                transition={{ type: 'spring', stiffness: 520, damping: 24 }}
-                className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#176B45] text-[#FFFFFF] text-[10px] font-bold flex items-center justify-center font-mono-num ring-2 ring-[#FFFFFF]"
-              >
+              <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#176B45] text-[#FFFFFF] text-[10px] font-bold flex items-center justify-center font-mono-num ring-2 ring-[#FFFFFF]">
                 {totalItems > 99 ? '99+' : totalItems}
-              </motion.span>
+              </span>
             )}
           </div>
           <span

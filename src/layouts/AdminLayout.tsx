@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { motion } from 'motion/react';
 import AdminSidebar from '../components/AdminSidebar';
 import AdminTopNav from '../components/AdminTopNav';
 
@@ -11,6 +10,11 @@ import AdminTopNav from '../components/AdminTopNav';
 export const AdminLayout: React.FC = () => {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const { pathname } = useLocation();
+  const hasNavigatedRef = useRef(false);
+
+  useEffect(() => {
+    hasNavigatedRef.current = true;
+  }, [pathname]);
 
   return (
     <div className="min-h-dvh bg-[#F7FAF8] text-[#17231C] flex flex-col lg:flex-row antialiased">
@@ -24,14 +28,12 @@ export const AdminLayout: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 min-h-dvh">
         <AdminTopNav onOpenMenu={() => setIsMobileDrawerOpen(true)} />
         <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-safe-bottom">
-          <motion.div
-            key={pathname}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
+          <div
+            key={hasNavigatedRef.current ? pathname : 'initial'}
+            className={hasNavigatedRef.current ? 'dex-route-enter' : undefined}
           >
             <Outlet />
-          </motion.div>
+          </div>
         </main>
       </div>
     </div>

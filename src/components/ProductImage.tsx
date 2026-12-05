@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Package } from 'lucide-react';
 
 export interface ProductImageProps {
@@ -21,10 +21,9 @@ export interface ProductImageProps {
  * DEX STORES High-Performance Responsive Image Component
  *
  * Features:
- * - Zero CLS aspect-ratio frame with subtle green shimmer placeholder while decoding
+ * - Zero CLS aspect-ratio frame with subtle green placeholder background
  * - Native responsive srcset and sizes support
- * - Smooth fade-in reveal upon load completion
- * - Resets error/load states cleanly when `src` changes (e.g., gallery or quick-view switch)
+ * - Zero mount effects or onLoad state churn across product grids
  * - Clean accessible fallback UI when image is unavailable
  */
 export const ProductImage: React.FC<ProductImageProps> = ({
@@ -42,15 +41,10 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   onLoad,
   onError,
 }) => {
-  const [hasError, setHasError] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const hasError = !src || failedSrc === src;
 
-  useEffect(() => {
-    setHasError(false);
-    setIsLoaded(false);
-  }, [src]);
-
-  if (hasError || !src) {
+  if (hasError) {
     return (
       <div
         className={`relative flex flex-col items-center justify-center bg-[#EAF5EE] text-[#123D2A] p-4 select-none overflow-hidden ${aspectClassName} ${className}`}
@@ -70,30 +64,18 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   const effectiveLoading: 'eager' | 'lazy' = priority ? 'eager' : 'lazy';
   const effectiveFetchPriority: 'high' | 'low' | 'auto' =
     fetchPriority ?? (priority ? 'high' : 'auto');
-  const effectiveDecoding: 'async' | 'sync' | 'auto' =
-    decoding ?? (priority ? 'sync' : 'async');
+  const effectiveDecoding: 'async' | 'sync' | 'auto' = decoding ?? 'async';
 
   const effectiveSizes =
     sizes || (srcSet ? '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw' : undefined);
 
-  const handleLoad = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-    setIsLoaded(true);
-    onLoad?.(e);
-  };
-
   const handleError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-    setHasError(true);
+    setFailedSrc(src);
     onError?.(e);
   };
 
   return (
-    <div className={`relative overflow-hidden bg-[#F2F6F3] ${aspectClassName}`}>
-      {!isLoaded && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[#EAF5EE]/75 motion-safe:animate-pulse"
-        />
-      )}
+    <div className={`relative overflow-hidden bg-[#EAF5EE]/60 ${aspectClassName}`}>
       <img
         src={src}
         srcSet={srcSet}
@@ -106,10 +88,8 @@ export const ProductImage: React.FC<ProductImageProps> = ({
         decoding={effectiveDecoding}
         referrerPolicy="no-referrer"
         onError={handleError}
-        onLoad={handleLoad}
-        className={`w-full h-full object-cover transition-[opacity,transform] duration-300 ease-out ${
-          isLoaded || priority ? 'opacity-100' : 'opacity-0'
-        } ${className}`}
+        onLoad={onLoad}
+        className={`w-full h-full object-cover transition-transform duration-300 ease-out ${className}`}
       />
     </div>
   );

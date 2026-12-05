@@ -1,4 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -17,8 +25,11 @@ import {
 import { useStoreData } from '../context/StoreDataContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ProductCard } from '../components/ProductCard';
-import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
-import { Button, EmptyState, ProductCardSkeleton } from '../components/ui';
+import { Button, EmptyState, ProductCardSkeleton, Skeleton } from '../components/ui';
+
+const ProductQuickViewModal = lazy(() =>
+  import('../components/ProductQuickViewModal').then((m) => ({ default: m.ProductQuickViewModal }))
+);
 
 const VALID_SORTS: SortOption[] = ['featured', 'newest', 'price-asc', 'price-desc'];
 
@@ -41,79 +52,109 @@ export const CataloguePage: React.FC = () => {
   const activeSort: SortOption =
     rawSort && VALID_SORTS.includes(rawSort) ? rawSort : 'featured';
 
-  const searchQuery = searchParams.get('q') ?? '';
+  const urlQuery = searchParams.get('q') ?? '';
+  const [searchInput, setSearchInput] = useState(urlQuery);
+  const deferredSearchQuery = useDeferredValue(searchInput);
+
+  useEffect(() => {
+    setSearchInput(urlQuery);
+  }, [urlQuery]);
+
+  const updateParams = useCallback(
+    (updates: {
+      q?: string;
+      category?: string;
+      sort?: SortOption;
+    }) => {
+      const next = new URLSearchParams(searchParams);
+
+      if (updates.q !== undefined) {
+        if (updates.q.trim()) {
+          next.set('q', updates.q);
+        } else {
+          next.delete('q');
+        }
+      }
+
+      if (updates.category !== undefined) {
+        if (updates.category === 'all') {
+          next.delete('category');
+        } else {
+          next.set('category', updates.category);
+        }
+      }
+
+      if (updates.sort !== undefined) {
+        if (updates.sort === 'featured') {
+          next.delete('sort');
+        } else {
+          next.set('sort', updates.sort);
+        }
+      }
+
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams]
+  );
+
+  // Sync local search input to URL without thrashing router on every keystroke
+  useEffect(() => {
+    if (searchInput === urlQuery) return;
+    const timer = window.setTimeout(() => {
+      updateParams({ q: searchInput });
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, urlQuery, updateParams]);
 
   const filteredProducts = useMemo(
     () =>
       filterAndSortProducts(products, {
-        searchQuery,
+        searchQuery: deferredSearchQuery,
         categorySlug: activeCategory,
         sortBy: activeSort,
       }),
-    [products, searchQuery, activeCategory, activeSort]
+    [products, deferredSearchQuery, activeCategory, activeSort]
   );
 
-  const activeCategoryName =
-    activeCategory === 'all'
-      ? 'Full Product Catalogue'
-      : categories.find((c) => c.slug === activeCategory)?.name ?? 'Filtered Catalogue';
+  const activeCategoryName = useMemo(
+    () =>
+      activeCategory === 'all'
+        ? 'Full Product Catalogue'
+        : categories.find((c) => c.slug === activeCategory)?.name ?? 'Filtered Catalogue',
+    [activeCategory, categories]
+  );
 
   useDocumentTitle(
     activeCategory === 'all' ? 'Shop Catalogue' : activeCategoryName,
     storeConfig.brandName
   );
 
-  const updateParams = (updates: {
-    q?: string;
-    category?: string;
-    sort?: SortOption;
-  }) => {
-    const next = new URLSearchParams(searchParams);
-
-    if (updates.q !== undefined) {
-      if (updates.q.trim()) {
-        next.set('q', updates.q);
-      } else {
-        next.delete('q');
-      }
-    }
-
-    if (updates.category !== undefined) {
-      if (updates.category === 'all') {
-        next.delete('category');
-      } else {
-        next.set('category', updates.category);
-      }
-    }
-
-    if (updates.sort !== undefined) {
-      if (updates.sort === 'featured') {
-        next.delete('sort');
-      } else {
-        next.set('sort', updates.sort);
-      }
-    }
-
-    setSearchParams(next, { replace: true });
-  };
-
-  const handleResetAll = () => {
+  const handleResetAll = useCallback(() => {
+    setSearchInput('');
     setSearchParams({}, { replace: true });
-  };
+  }, [setSearchParams]);
 
-  const generalWhatsAppUrl = buildWhatsAppGeneralUrl(
-    `Hello ${storeConfig.brandName}, I would like to check product availability.`,
-    storeConfig.whatsappNumber
+  const generalWhatsAppUrl = useMemo(
+    () =>
+      buildWhatsAppGeneralUrl(
+        `Hello ${storeConfig.brandName}, I would like to check product availability.`,
+        storeConfig.whatsappNumber
+      ),
+    [storeConfig.brandName, storeConfig.whatsappNumber]
   );
 
   const showToolbar = products.length > 0;
 
   return (
     <div className="bg-[#FFFFFF]">
-      <ProductQuickViewModal
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      {quickViewProduct && (
+        <Suspense fallback={null}>
+          <ProductQuickViewModal
+            product={quickViewProduct}
+            onClose={() => setQuickViewProduct(null)}
+          />
+        </Suspense>
+      )}
 
       {/* Page Header */}
       <section className="bg-[#F7FAF8] border-b border-[#E2EAE5]">
@@ -136,11 +177,15 @@ export const CataloguePage: React.FC = () => {
               </p>
             </div>
 
-            {products.length > 0 && (
-              <div className="text-xs text-[#5C6B62] font-mono-num shrink-0 bg-[#FFFFFF] px-3 py-1.5 rounded-full border border-[#E2EAE5]">
-                Showing <strong className="text-[#123D2A]">{filteredProducts.length}</strong> of{' '}
-                <strong className="text-[#123D2A]">{products.length}</strong> items
-              </div>
+            {isLoading && products.length === 0 ? (
+              <Skeleton className="h-[30px] w-36 rounded-full shrink-0" />
+            ) : (
+              products.length > 0 && (
+                <div className="text-xs text-[#5C6B62] font-mono-num shrink-0 bg-[#FFFFFF] px-3 py-1.5 rounded-full border border-[#E2EAE5]">
+                  Showing <strong className="text-[#123D2A]">{filteredProducts.length}</strong> of{' '}
+                  <strong className="text-[#123D2A]">{products.length}</strong> items
+                </div>
+              )
             )}
           </div>
         </div>
@@ -148,7 +193,20 @@ export const CataloguePage: React.FC = () => {
 
       {/* Filter, Search & Sort Controls + Product Grid */}
       <section className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
-        {showToolbar && (
+        {isLoading && products.length === 0 ? (
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 pb-5 border-b border-[#E2EAE5]">
+            <div className="flex items-center gap-1.5 overflow-hidden pb-1 sm:pb-0">
+              <Skeleton className="h-[40px] w-28 rounded-full shrink-0" />
+              <Skeleton className="h-[40px] w-24 rounded-full shrink-0" />
+              <Skeleton className="h-[40px] w-24 rounded-full shrink-0" />
+            </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <Skeleton className="h-[44px] w-full sm:w-64 rounded-xl" />
+              <Skeleton className="h-[44px] w-full sm:w-44 rounded-xl" />
+            </div>
+          </div>
+        ) : (
+          showToolbar && (
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 pb-5 border-b border-[#E2EAE5]">
             {categories.length > 0 ? (
               <div
@@ -199,8 +257,8 @@ export const CataloguePage: React.FC = () => {
                 <input
                   id="catalogue-search"
                   type="search"
-                  value={searchQuery}
-                  onChange={(e) => updateParams({ q: e.target.value })}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search name or SKU…"
                   className="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm bg-[#FFFFFF] border border-[#E2EAE5] rounded-xl text-[#17231C] placeholder:text-[#7B8A80] focus:outline-none focus:border-[#176B45] min-h-[44px]"
                 />
@@ -228,6 +286,7 @@ export const CataloguePage: React.FC = () => {
               </div>
             </div>
           </div>
+          )
         )}
 
         {/* Loading / Error / Empty / Filtered-Empty / Live Grid States */}
@@ -294,10 +353,11 @@ export const CataloguePage: React.FC = () => {
           />
         ) : filteredProducts.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            {filteredProducts.map((product) => (
+            {filteredProducts.map((product, idx) => (
               <ProductCard
                 key={product.id}
                 product={product}
+                priority={idx < 2}
                 onQuickView={setQuickViewProduct}
               />
             ))}
@@ -308,7 +368,7 @@ export const CataloguePage: React.FC = () => {
             eyebrow="No Matches"
             title="No matching products found"
             description={`No products matched your current filter${
-              searchQuery ? ` or search query "${searchQuery}"` : ''
+              searchInput ? ` or search query "${searchInput}"` : ''
             }. Try clearing your search or switching back to all products.`}
             primaryAction={
               <Button

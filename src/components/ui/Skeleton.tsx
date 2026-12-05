@@ -3,7 +3,7 @@ import React from 'react';
 export const Skeleton: React.FC<{ className?: string }> = ({ className = '' }) => (
   <div
     aria-hidden="true"
-    className={`rounded-lg bg-[#EAF5EE]/80 motion-safe:animate-pulse ${className}`}
+    className={`rounded-lg bg-[#EAF5EE]/80 ${className}`}
   />
 );
 

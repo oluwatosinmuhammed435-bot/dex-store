@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   LayoutDashboard,
   Box,
@@ -174,36 +173,24 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       </aside>
 
       {/* Mobile Navigation Drawer */}
-      <AnimatePresence>
-        {isOpen && (
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation drawer"
+        >
           <div
-            className="fixed inset-0 z-50 lg:hidden flex"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Admin navigation drawer"
-          >
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              onClick={onClose}
-              className="fixed inset-0 bg-[#0E3021]/45 backdrop-blur-[2px] overscroll-contain"
-              aria-hidden="true"
-            />
+            onClick={onClose}
+            className="fixed inset-0 bg-[#0E3021]/45 backdrop-blur-[2px] overscroll-contain dex-fade-in"
+            aria-hidden="true"
+          />
 
-            <motion.div
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ type: 'spring', stiffness: 400, damping: 36 }}
-              className="relative w-[285px] max-w-[85vw] h-full bg-[#FFFFFF] shadow-2xl border-r border-[#E2EAE5] flex flex-col"
-            >
-              {navigationContent(true)}
-            </motion.div>
+          <div className="relative w-[285px] max-w-[85vw] h-full bg-[#FFFFFF] shadow-2xl border-r border-[#E2EAE5] flex flex-col dex-drawer-left">
+            {navigationContent(true)}
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </>
   );
 }

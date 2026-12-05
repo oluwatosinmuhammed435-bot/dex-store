@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import authFashionEditorial from '../assets/images/auth_fashion_editorial.jpg';
+import authFashionEditorial from '../assets/images/auth_fashion_editorial.webp';
 
 interface AdminAuthShellProps {
   brandName: string;
@@ -26,6 +26,9 @@ export const AdminAuthShell: React.FC<AdminAuthShellProps> = ({
         <img
           src={authFashionEditorial}
           alt={`${brandName} boutique collection studio with tailored linen, knitwear, leather tote, and minimalist sneakers`}
+          width={896}
+          height={1200}
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
         <div
@@ -86,6 +89,9 @@ export const AdminAuthShell: React.FC<AdminAuthShellProps> = ({
           <img
             src={authFashionEditorial}
             alt={`${brandName} boutique studio showcase`}
+            width={896}
+            height={1200}
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover object-center"
           />
           <div
