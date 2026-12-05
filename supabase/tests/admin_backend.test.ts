@@ -37,7 +37,8 @@ async function bootstrapPglite(db: PGlite) {
     create schema if not exists auth;
     create schema if not exists storage;
 
-    create or replace function auth.jwt() returns jsonb language sql stable as $$
+    create or replace function auth
+    .jwt() returns jsonb language sql stable as $$
       select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
     $$;
 
@@ -183,7 +184,7 @@ test('admin RLS allows app_metadata admins full CRUD + draft visibility while bl
         commit;
       `);
     });
-    await db.exec('rollback;').catch(() => {});
+    await db.exec('rollback;').catch(() => { });
   }
 
   // Non-admin UPDATE / DELETE affects 0 rows
@@ -215,7 +216,7 @@ test('admin RLS allows app_metadata admins full CRUD + draft visibility while bl
       commit;
     `);
   });
-  await db.exec('rollback;').catch(() => {});
+  await db.exec('rollback;').catch(() => { });
 
   await db.exec(`
     begin;
@@ -306,7 +307,7 @@ test('enforce_product_category.sql enforces NOT NULL category_id + ON DELETE RES
     (err: unknown) =>
       err instanceof Error && err.message.includes('Cannot enforce NOT NULL on public.products.category_id')
   );
-  await db.exec('rollback;').catch(() => {});
+  await db.exec('rollback;').catch(() => { });
 
   // 2. Assign the category and re-run migration successfully
   await db.exec(`
