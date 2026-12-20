@@ -19,6 +19,8 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ProductCard } from '../components/ProductCard';
 import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
 import { Button, EmptyState, ProductCardSkeleton } from '../components/ui';
+import { SectionHeader, Shell } from '../components/ui';
+import { dexRadius } from '../design-system/tokens';
 
 const VALID_SORTS: SortOption[] = ['featured', 'newest', 'price-asc', 'price-desc'];
 
@@ -109,7 +111,7 @@ export const CataloguePage: React.FC = () => {
   const showToolbar = products.length > 0;
 
   return (
-    <div className="bg-[#FFFFFF]">
+    <Shell maxWidth="xl">
       <ProductQuickViewModal
         product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
@@ -117,37 +119,26 @@ export const CataloguePage: React.FC = () => {
 
       {/* Page Header */}
       <section className="bg-[#F7FAF8] border-b border-[#E2EAE5]">
-        <div className="max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-2.5">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[#5C6B62]">
-            <Link to="/" className="hover:text-[#176B45]">
-              Home
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="text-[#17231C] font-semibold">Shop</span>
-          </nav>
-
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#17231C] tracking-tight">
-                {activeCategoryName}
-              </h1>
-              <p className="text-xs sm:text-sm text-[#5C6B62] max-w-2xl">
-                Browse curated clothing, footwear, bags, and fashion accessories.
-              </p>
-            </div>
-
-            {products.length > 0 && (
-              <div className="text-xs text-[#5C6B62] font-mono-num shrink-0 bg-[#FFFFFF] px-3 py-1.5 rounded-full border border-[#E2EAE5]">
-                Showing <strong className="text-[#123D2A]">{filteredProducts.length}</strong> of{' '}
-                <strong className="text-[#123D2A]">{products.length}</strong> items
-              </div>
-            )}
-          </div>
+        <div className="py-6 sm:py-10 space-y-2.5">
+          <SectionHeader
+            eyebrow="Shop"
+            title={activeCategoryName}
+            description="Browse curated clothing, footwear, bags, and fashion accessories."
+          />
         </div>
+
+        {products.length > 0 && (
+          <div className="py-4">
+            <div className="text-xs text-[#5C6B62] font-mono-num shrink-0 bg-[#FFFFFF] px-3 py-1.5 rounded-full border border-[#E2EAE5]">
+              Showing <strong className="text-[#123D2A]">{filteredProducts.length}</strong> of{' '}
+              <strong className="text-[#123D2A]">{products.length}</strong> items
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Filter, Search & Sort Controls + Product Grid */}
-      <section className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+      <section className="py-6 sm:py-10 space-y-6">
         {showToolbar && (
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 pb-5 border-b border-[#E2EAE5]">
             {categories.length > 0 ? (
@@ -159,11 +150,9 @@ export const CataloguePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => updateParams({ category: 'all' })}
-                  className={`px-4 py-2 text-xs font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 min-h-[40px] dex-press ${
-                    activeCategory === 'all'
-                      ? 'bg-[#176B45] text-[#FFFFFF] shadow-2xs'
-                      : 'bg-[#F7FAF8] text-[#5C6B62] border border-[#E2EAE5] hover:border-[#B8DCC5] hover:text-[#123D2A]'
-                  }`}
+                  className={`px-4 py-2 text-xs font-semibold rounded-[${dexRadius.full}] transition-colors whitespace-nowrap shrink-0 min-h-[40px] dex-press ${activeCategory === 'all'
+                    ? 'bg-[var(--dex-brand)] text-[var(--dex-white)] shadow-xs'
+                    : 'bg-[var(--dex-offwhite)] text-[var(--dex-text-secondary)] border border-[var(--dex-border)] hover:border-[var(--dex-border-strong)] hover:text-[var(--dex-forest)]'}`}
                 >
                   All Products
                 </button>
@@ -172,11 +161,9 @@ export const CataloguePage: React.FC = () => {
                     key={cat.id}
                     type="button"
                     onClick={() => updateParams({ category: cat.slug })}
-                    className={`px-4 py-2 text-xs font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 min-h-[40px] dex-press ${
-                      activeCategory === cat.slug
-                        ? 'bg-[#176B45] text-[#FFFFFF] shadow-2xs'
-                        : 'bg-[#F7FAF8] text-[#5C6B62] border border-[#E2EAE5] hover:border-[#B8DCC5] hover:text-[#123D2A]'
-                    }`}
+                    className={`px-4 py-2 text-xs font-semibold rounded-[${dexRadius.full}] transition-colors whitespace-nowrap shrink-0 min-h-[40px] dex-press ${activeCategory === cat.slug
+                      ? 'bg-[var(--dex-brand)] text-[var(--dex-white)] shadow-xs'
+                      : 'bg-[var(--dex-offwhite)] text-[var(--dex-text-secondary)] border border-[var(--dex-border)] hover:border-[var(--dex-border-strong)] hover:text-[var(--dex-forest)]'}`}
                   >
                     {cat.name}
                   </button>
@@ -193,7 +180,7 @@ export const CataloguePage: React.FC = () => {
                   Search products
                 </label>
                 <Search
-                  className="w-4 h-4 text-[#5C6B62] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[var(--dex-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -202,14 +189,14 @@ export const CataloguePage: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => updateParams({ q: e.target.value })}
                   placeholder="Search name or SKU…"
-                  className="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm bg-[#FFFFFF] border border-[#E2EAE5] rounded-xl text-[#17231C] placeholder:text-[#7B8A80] focus:outline-none focus:border-[#176B45] min-h-[44px]"
+                  className="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm bg-[var(--dex-white)] border border-[var(--dex-border)] rounded-[${dexRadius.lg}] text-[var(--dex-text-primary)] placeholder:text-[var(--dex-text-muted)] focus:outline-none focus:border-[var(--dex-brand)] min-h-[44px]"
                 />
               </div>
 
               <div className="flex items-center gap-2">
                 <label
                   htmlFor="catalogue-sort"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C6B62] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--dex-text-secondary)] whitespace-nowrap shrink-0"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Sort:</span>
@@ -218,7 +205,7 @@ export const CataloguePage: React.FC = () => {
                   id="catalogue-sort"
                   value={activeSort}
                   onChange={(e) => updateParams({ sort: e.target.value as SortOption })}
-                  className="flex-1 sm:flex-initial px-3.5 py-2 text-xs sm:text-sm bg-[#FFFFFF] border border-[#E2EAE5] rounded-xl text-[#17231C] font-medium focus:outline-none focus:border-[#176B45] min-h-[44px]"
+                  className="flex-1 sm:flex-initial px-3.5 py-2 text-xs sm:text-sm bg-[var(--dex-white)] border border-[var(--dex-border)] rounded-[${dexRadius.lg}] text-[var(--dex-text-primary)] font-medium focus:outline-none focus:border-[var(--dex-brand)] min-h-[44px]"
                 >
                   <option value="featured">Featured</option>
                   <option value="newest">Newest</option>
@@ -232,7 +219,7 @@ export const CataloguePage: React.FC = () => {
 
         {/* Loading / Error / Empty / Filtered-Empty / Live Grid States */}
         {isLoading && filteredProducts.length === 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
             {Array.from({ length: 8 }).map((_, idx) => (
               <ProductCardSkeleton key={idx} />
             ))}
@@ -293,7 +280,7 @@ export const CataloguePage: React.FC = () => {
             }
           />
         ) : filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
@@ -307,9 +294,7 @@ export const CataloguePage: React.FC = () => {
             icon={<Search className="w-6 h-6" aria-hidden="true" />}
             eyebrow="No Matches"
             title="No matching products found"
-            description={`No products matched your current filter${
-              searchQuery ? ` or search query "${searchQuery}"` : ''
-            }. Try clearing your search or switching back to all products.`}
+            description={`No products matched your current filter${searchQuery ? ` or search query "${searchQuery}"` : ''}. Try clearing your search or switching back to all products.`}
             primaryAction={
               <Button
                 variant="primary"
@@ -323,6 +308,6 @@ export const CataloguePage: React.FC = () => {
           />
         )}
       </section>
-    </div>
+    </Shell>
   );
 };

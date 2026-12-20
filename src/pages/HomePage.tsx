@@ -18,6 +18,8 @@ import { ProductImage } from '../components/ProductImage';
 import { ProductCarouselRail } from '../components/ProductCarouselRail';
 import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
 import { Button, EmptyState, ProductCardSkeleton, Skeleton } from '../components/ui';
+import { SectionHeader, Shell, Price, AvailabilityBadge } from '../components/ui';
+import { dexRadius } from '../design-system/tokens';
 import { buildWhatsAppGeneralUrl } from '../utils/catalogue';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
@@ -81,7 +83,7 @@ export const HomePage: React.FC = () => {
   ];
 
   return (
-    <div>
+    <Shell maxWidth="xl">
       {/* Quick View Modal / Adaptive Bottom Sheet */}
       <ProductQuickViewModal
         product={quickViewProduct}
@@ -95,26 +97,26 @@ export const HomePage: React.FC = () => {
           className="pointer-events-none absolute inset-0 dex-hero-grid [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_78%)]"
         />
 
-        <div className="relative max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-9 lg:gap-12 items-center">
+        <div className="relative max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-14 lg:py-18">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-9 lg:gap-12 items-start">
             {/* Editorial Copy Column */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 space-y-5 sm:space-y-6"
+              className="lg:col-span-5 space-y-5 sm:space-y-6 pt-4 sm:pt-0"
             >
               <div className="space-y-3.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFFFFF] border border-[#C6E5D2] text-[#176B45] text-[11px] sm:text-xs font-semibold shadow-2xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--dex-radius-full)] bg-[var(--dex-white)] border border-[var(--dex-sage)] text-[var(--dex-brand)] text-[11px] sm:text-xs font-semibold shadow-xs">
                   <Sparkles className="w-3.5 h-3.5 text-[#279B62]" aria-hidden="true" />
                   <span>Clothing · Shoes · Bags &amp; Accessories</span>
                 </span>
 
-                <h1 className="dex-display-hero font-extrabold text-[#17231C] max-w-[18ch]">
+                <h1 className="dex-display-hero font-extrabold text-[var(--dex-text-primary)] max-w-[18ch]">
                   Curated Clothing, Shoes, Bags &amp; Everyday Style.
                 </h1>
 
-                <p className="text-sm sm:text-base text-[#5C6B62] leading-relaxed max-w-[52ch]">
+                <p className="text-sm sm:text-base text-[var(--dex-text-secondary)] leading-relaxed max-w-[52ch]">
                   Explore tailored apparel, quality footwear, structured bags, and everyday accessories in one streamlined storefront. Check sizing details, build your cart, and order directly on WhatsApp.
                 </p>
               </div>
@@ -122,7 +124,7 @@ export const HomePage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <Link
                   to="/shop"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 sm:px-6 text-xs sm:text-sm font-semibold text-[#FFFFFF] bg-[#176B45] rounded-xl hover:bg-[#123D2A] shadow-xs whitespace-nowrap shrink-0 min-h-[44px] dex-press"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 sm:px-6 text-xs sm:text-sm font-semibold text-[#FFFFFF] bg-[var(--dex-brand)] rounded-[${dexRadius.lg}] hover:bg-[var(--dex-forest)] shadow-xs whitespace-nowrap shrink-0 min-h-[44px] dex-press"
                 >
                   <span>Shop Catalogue</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -131,17 +133,17 @@ export const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={openCartDrawer}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3 sm:px-5 text-xs sm:text-sm font-semibold text-[#123D2A] bg-[#FFFFFF] border border-[#E2EAE5] rounded-xl hover:bg-[#EAF5EE] hover:border-[#B8DCC5] whitespace-nowrap shrink-0 min-h-[44px] dex-press"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3 sm:px-5 text-xs sm:text-sm font-semibold text-[var(--dex-forest)] bg-[var(--dex-white)] border border-[var(--dex-border)] rounded-[${dexRadius.lg}] hover:bg-[var(--dex-pale)] hover:border-[var(--dex-border-strong)] whitespace-nowrap shrink-0 min-h-[44px] dex-press"
                 >
-                  <ShoppingBag className="w-4 h-4 shrink-0 text-[#176B45]" aria-hidden="true" />
+                  <ShoppingBag className="w-4 h-4 shrink-0 text-[var(--dex-brand)]" aria-hidden="true" />
                   <span>Open Cart ({totalItems})</span>
                 </button>
               </div>
 
               {/* Department Quick Links — rendered only when live categories exist */}
               {categories.length > 0 && (
-                <div className="pt-3 border-t border-[#E2EAE5] space-y-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5C6B62] block">
+                <div className="pt-3 border-t border-[var(--dex-border)] space-y-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--dex-text-secondary)] block">
                     Browse Departments
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
@@ -149,7 +151,7 @@ export const HomePage: React.FC = () => {
                       <Link
                         key={cat.id}
                         to={`/shop?category=${cat.slug}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFFFF] border border-[#E2EAE5] hover:border-[#B8DCC5] hover:bg-[#EAF5EE] text-xs font-semibold text-[#123D2A] transition-colors dex-press min-h-[36px]"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--dex-radius-full)] bg-[var(--dex-white)] border border-[var(--dex-border)] hover:border-[var(--dex-border-strong)] hover:bg-[var(--dex-pale)] text-xs font-semibold text-[var(--dex-forest)] transition-colors dex-press min-h-[36px]"
                       >
                         <span>{cat.name}</span>
                       </Link>
@@ -164,27 +166,27 @@ export const HomePage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.985 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.3, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6"
+              className="lg:col-span-7"
             >
-              <div className="rounded-2xl overflow-hidden border border-[#C6E5D2] bg-[#0E3021] dex-surface-elevated">
+              <div className="rounded-[${dexRadius.xl}] overflow-hidden border border-[var(--dex-border-strong)] bg-[var(--dex-deep)] dex-surface-elevated">
                 <ProductImage
                   src={HERO_SHOWCASE_IMAGE}
                   alt="DEX STORES curated clothing, leather sneakers, structured bag, and fashion accessories on travertine display"
-                  aspectClassName="aspect-[16/10] sm:aspect-[16/9] lg:aspect-[5/4]"
+                  aspectClassName="aspect-[4/5] sm:aspect-[5/6] lg:aspect-[5/7]"
                   priority
                 />
 
                 {/* Grounded Architectural Status Bar */}
-                <div className="bg-[#0E3021] border-t border-[#176B45]/50 px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                <div className="bg-[var(--dex-deep)] border-t border-[var(--dex-brand)]/50 px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="w-7 h-7 rounded-lg bg-[#176B45] text-[#D9F0E2] flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-[${dexRadius.md}] bg-[var(--dex-brand)] text-[var(--dex-mint)] flex items-center justify-center shrink-0">
                       <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#FFFFFF] leading-snug">
+                      <p className="text-xs font-bold text-[var(--dex-white)] leading-snug">
                         {hasLiveProducts ? 'Live Store Inventory Active' : 'Direct WhatsApp Order Desk'}
                       </p>
-                      <p className="text-[11px] text-[#B8DCC5] leading-snug">
+                      <p className="text-[11px] text-[var(--dex-sage)] leading-snug">
                         {hasLiveProducts
                           ? `${products.length} published ${products.length === 1 ? 'item' : 'items'} · Instant cart checkout`
                           : 'Verified sourcing · Fast WhatsApp response'}
@@ -196,7 +198,7 @@ export const HomePage: React.FC = () => {
                     href={generalWhatsAppUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D9F0E2] hover:bg-[#EAF5EE] text-[#0E3021] text-[11px] font-bold whitespace-nowrap shrink-0 min-h-[34px] dex-press"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[${dexRadius.md}] bg-[var(--dex-mint)] hover:bg-[var(--dex-pale)] text-[var(--dex-deep)] text-[11px] font-bold whitespace-nowrap shrink-0 min-h-[34px] dex-press"
                   >
                     <MessageCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Order Desk</span>
@@ -210,7 +212,7 @@ export const HomePage: React.FC = () => {
 
       {/* 2. STOREFRONT CATALOGUE RAILS & PRODUCT FEED */}
       <section className="py-8 sm:py-12 bg-[#F7FAF8] border-b border-[#E2EAE5]">
-        <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+        <Shell maxWidth="xl">
           {isLoading && products.length === 0 ? (
             <div className="space-y-4">
               <div className="flex items-end justify-between gap-4">
@@ -310,23 +312,12 @@ export const HomePage: React.FC = () => {
 
               {/* Compact Storefront Feed Grid */}
               <div className="pt-3 space-y-4">
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-semibold text-[#176B45] uppercase tracking-wider">
-                      Complete Feed
-                    </p>
-                    <h2 className="text-xl sm:text-2xl font-bold text-[#17231C] tracking-tight mt-0.5">
-                      All Available Products
-                    </h2>
-                  </div>
-                  <Link
-                    to="/shop"
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#176B45] hover:text-[#123D2A] whitespace-nowrap shrink-0 py-1"
-                  >
-                    <span>Filter &amp; Sort</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                </div>
+                <SectionHeader
+                  eyebrow="Complete Feed"
+                  title="All Available Products"
+                  ctaLabel="Filter &amp; Sort"
+                  ctaTo="/shop"
+                />
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                   {recentlyAddedProducts.map((product) => (
@@ -340,75 +331,66 @@ export const HomePage: React.FC = () => {
               </div>
             </>
           )}
-        </div>
+        </Shell>
       </section>
 
       {/* 3. CATEGORY DIRECTORY SECTION — shown when loading or categories exist */}
       {(isLoading || categories.length > 0) && (
         <section className="py-12 sm:py-16 bg-[#FFFFFF] border-b border-[#E2EAE5]">
-          <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 space-y-7">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-[#176B45] uppercase tracking-wider">
-                  Store Departments
-                </p>
-                <h2 className="text-2xl sm:text-3xl font-bold text-[#17231C] tracking-tight">
-                  Shop by Category
-                </h2>
-              </div>
-              <Link
-                to="/categories"
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#176B45] hover:text-[#123D2A] transition-colors whitespace-nowrap shrink-0"
-              >
-                <span>View Department Directory</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
+          <Shell maxWidth="xl">
+            <div className="space-y-7">
+              <SectionHeader
+                eyebrow="Store Departments"
+                title="Shop by Category"
+                ctaLabel="View Department Directory"
+                ctaTo="/categories"
+              />
 
-            {isLoading && categories.length === 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-                {Array.from({ length: 3 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-[#FFFFFF] border border-[#E2EAE5] rounded-2xl overflow-hidden p-5 space-y-4"
-                  >
-                    <Skeleton className="aspect-[16/10] w-full rounded-xl" />
-                    <Skeleton className="h-5 w-2/3" />
-                    <Skeleton className="h-4 w-full" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-                {categories.map((category) => {
-                  const count = products.filter((p) => p.categorySlug === category.slug).length;
-                  return (
-                    <CategoryCard
-                      key={category.id}
-                      category={category}
-                      productCount={count}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </div>
+              {isLoading && categories.length === 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-[#FFFFFF] border border-[#E2EAE5] rounded-2xl overflow-hidden p-5 space-y-4"
+                    >
+                      <Skeleton className="aspect-[16/10] w-full rounded-xl" />
+                      <Skeleton className="h-5 w-2/3" />
+                      <Skeleton className="h-4 w-full" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+                  {categories.map((category) => {
+                    const count = products.filter((p) => p.categorySlug === category.slug).length;
+                    return (
+                      <CategoryCard
+                        key={category.id}
+                        category={category}
+                        productCount={count}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </Shell>
         </section>
       )}
 
       {/* 4. PROMOTIONAL WHATSAPP BANNER */}
-      <section className="py-10 sm:py-16 bg-[#F7FAF8] border-b border-[#E2EAE5]">
-        <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="bg-[#123D2A] text-[#FFFFFF] rounded-2xl p-6 sm:p-10 lg:p-12 border border-[#0E3021] shadow-sm">
+      <section className="py-10 sm:py-16 bg-[var(--dex-surface-muted)] border-b border-[var(--dex-border)]">
+        <Shell maxWidth="xl">
+          <div className="bg-[var(--dex-forest)] text-[var(--dex-white)] rounded-[${dexRadius.xl}] p-6 sm:p-10 lg:p-12 border border-[var(--dex-deep)] shadow-xs">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
               <div className="lg:col-span-8 space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#B8DCC5]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--dex-sage)]">
                   {PROMOTIONAL_BANNER.eyebrow}
                 </p>
-                <h2 className="text-xl sm:text-3xl font-bold text-[#FFFFFF] tracking-tight leading-snug">
+                <h2 className="text-xl sm:text-3xl font-bold text-[var(--dex-white)] tracking-tight leading-snug">
                   {PROMOTIONAL_BANNER.headline}
                 </h2>
-                <p className="text-xs sm:text-base text-[#EAF5EE]/90 leading-relaxed max-w-2xl">
+                <p className="text-xs sm:text-base text-[var(--dex-pale)]/90 leading-relaxed max-w-2xl">
                   {PROMOTIONAL_BANNER.description}
                 </p>
               </div>
@@ -416,7 +398,7 @@ export const HomePage: React.FC = () => {
               <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 justify-end">
                 <Link
                   to={PROMOTIONAL_BANNER.primaryCtaLink}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-semibold text-[#0E3021] bg-[#D9F0E2] rounded-xl hover:bg-[#EAF5EE] whitespace-nowrap shrink-0 min-h-[44px] dex-press"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-semibold text-[var(--dex-deep)] bg-[var(--dex-mint)] rounded-[${dexRadius.lg}] hover:bg-[var(--dex-pale)] whitespace-nowrap shrink-0 min-h-[44px] dex-press"
                 >
                   <span>{PROMOTIONAL_BANNER.primaryCtaLabel}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -425,7 +407,7 @@ export const HomePage: React.FC = () => {
                   href={generalWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-semibold text-[#EAF5EE] bg-[#0E3021] border border-[#176B45] rounded-xl hover:bg-[#176B45] whitespace-nowrap shrink-0 min-h-[44px] dex-press"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-semibold text-[var(--dex-pale)] bg-[var(--dex-deep)] border border-[var(--dex-brand)] rounded-[${dexRadius.lg}] hover:bg-[var(--dex-brand)] whitespace-nowrap shrink-0 min-h-[44px] dex-press"
                 >
                   <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Chat with Order Desk</span>
@@ -433,38 +415,40 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
+        </Shell>
       </section>
 
       {/* 5. TRUST & OPERATING PILLARS */}
-      <section className="py-12 sm:py-16 bg-[#FFFFFF]">
-        <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 space-y-7">
-          <div className="max-w-2xl space-y-1">
-            <p className="text-xs font-semibold text-[#176B45] uppercase tracking-wider">
-              How {storeConfig.brandName} Operates
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#17231C] tracking-tight">
-              Effortless Style Selection &amp; Ordering
-            </h2>
-          </div>
+      <section className="py-12 sm:py-16 bg-[var(--dex-white)]">
+        <Shell maxWidth="xl">
+          <div className="space-y-7">
+            <div className="max-w-2xl space-y-1">
+              <p className="text-xs font-semibold text-[var(--dex-brand)] uppercase tracking-wider">
+                How {storeConfig.brandName} Operates
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-[var(--dex-text-primary)] tracking-tight">
+                Effortless Style Selection &amp; Ordering
+              </h2>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pt-2">
-            {trustPillars.map((pillar) => (
-              <div
-                key={pillar.index}
-                className="p-5 rounded-2xl bg-[#F7FAF8] border border-[#E2EAE5] space-y-2"
-              >
-                <h3 className="text-sm sm:text-base font-bold text-[#123D2A]">
-                  {pillar.index}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#5C6B62] leading-relaxed">
-                  {pillar.description}
-                </p>
-              </div>
-            ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pt-2">
+              {trustPillars.map((pillar) => (
+                <div
+                  key={pillar.index}
+                  className="p-5 rounded-[${dexRadius.lg}] bg-[var(--dex-offwhite)] border border-[var(--dex-border)] space-y-2"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-[var(--dex-forest)]">
+                    {pillar.index}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[var(--dex-text-secondary)] leading-relaxed">
+                    {pillar.description}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </Shell>
       </section>
-    </div>
+    </Shell>
   );
 };

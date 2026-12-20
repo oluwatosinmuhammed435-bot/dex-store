@@ -7,13 +7,12 @@ import {
   LayoutGrid,
   ArrowRight,
   Plus,
-  ExternalLink,
   Pencil,
   CheckCircle2,
   Circle,
+  ExternalLink,
 } from 'lucide-react';
 import { type Product } from '../../data/storeData';
-import { formatNaira } from '../../utils/catalogue';
 import {
   ensureStoreSettingsInitialized,
   fetchAdminProductsList,
@@ -23,7 +22,15 @@ import { useAuth } from '../../context/AuthContext';
 import { useStoreData } from '../../context/StoreDataContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { ProductImage } from '../../components/ProductImage';
-import { Badge, Card, Skeleton, getAvailabilityBadgeVariant } from '../../components/ui';
+import {
+  Badge,
+  Card,
+  SectionHeader,
+  Shell,
+  Skeleton,
+  getAvailabilityBadgeVariant,
+} from '../../components/ui';
+import { Price } from '../../components/ui';
 
 const StatCard: React.FC<{
   icon: React.ReactNode;
@@ -109,37 +116,20 @@ export const AdminDashboard: React.FC = () => {
     .slice(0, 4);
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      {/* Top Heading */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#17231C] tracking-tight">
-              Dashboard Overview
-            </h1>
-            <Badge variant={hasLiveProducts ? 'success' : 'neutral'} dot>
-              {hasLiveProducts ? 'Live Supabase Inventory' : 'Awaiting First Product'}
-            </Badge>
-          </div>
-          <p className="text-xs sm:text-sm text-[#5C6B62] mt-1">
-            Monitor store inventory, stock status, and department metrics across DEX STORES.
-          </p>
-        </div>
-
-        <Link
-          to="/admin/products/new"
-          className="inline-flex items-center justify-center gap-2 bg-[#176B45] hover:bg-[#123D2A] text-[#FFFFFF] font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xs min-h-[44px] w-full sm:w-auto dex-press"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Add Product</span>
-        </Link>
-      </div>
+    <Shell maxWidth="xl">
+      <SectionHeader
+        eyebrow="Dashboard"
+        title="Overview"
+        description="Monitor store inventory, stock status, and department metrics across DEX STORES."
+        ctaLabel="Add Product"
+        ctaTo="/admin/products/new"
+      />
 
       {/* Summary Stat Cards */}
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <Skeleton key={idx} className="h-28 rounded-2xl" />
+            <Skeleton key={idx} className="h-28 rounded-[20px]" />
           ))}
         </div>
       ) : (
@@ -179,21 +169,21 @@ export const AdminDashboard: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           <Link
             to="/admin/products"
-            className="flex items-center justify-between p-3.5 rounded-xl border border-[#E2EAE5] bg-[#F7FAF8] hover:bg-[#EAF5EE] hover:border-[#B8DCC5] transition-colors min-h-[44px] text-xs sm:text-sm font-semibold text-[#123D2A] dex-press"
+            className="flex items-center justify-between p-3.5 rounded-[14px] border border-[#E2EAE5] bg-[#F7FAF8] hover:bg-[#EAF5EE] hover:border-[#B8DCC5] transition-colors min-h-[44px] text-xs sm:text-sm font-semibold text-[#123D2A] dex-press"
           >
             <span>Manage All Products</span>
             <ArrowRight className="h-4 w-4 text-[#176B45]" aria-hidden="true" />
           </Link>
           <Link
             to="/admin/categories"
-            className="flex items-center justify-between p-3.5 rounded-xl border border-[#E2EAE5] bg-[#F7FAF8] hover:bg-[#EAF5EE] hover:border-[#B8DCC5] transition-colors min-h-[44px] text-xs sm:text-sm font-semibold text-[#123D2A] dex-press"
+            className="flex items-center justify-between p-3.5 rounded-[14px] border border-[#E2EAE5] bg-[#F7FAF8] hover:bg-[#EAF5EE] hover:border-[#B8DCC5] transition-colors min-h-[44px] text-xs sm:text-sm font-semibold text-[#123D2A] dex-press"
           >
             <span>Manage Categories</span>
             <ArrowRight className="h-4 w-4 text-[#176B45]" aria-hidden="true" />
           </Link>
           <Link
             to="/admin/settings"
-            className="flex items-center justify-between p-3.5 rounded-xl border border-[#E2EAE5] bg-[#F7FAF8] hover:bg-[#EAF5EE] hover:border-[#B8DCC5] transition-colors min-h-[44px] text-xs sm:text-sm font-semibold text-[#123D2A] dex-press"
+            className="flex items-center justify-between p-3.5 rounded-[14px] border border-[#E2EAE5] bg-[#F7FAF8] hover:bg-[#EAF5EE] hover:border-[#B8DCC5] transition-colors min-h-[44px] text-xs sm:text-sm font-semibold text-[#123D2A] dex-press"
           >
             <span>Store Settings</span>
             <ArrowRight className="h-4 w-4 text-[#176B45]" aria-hidden="true" />
@@ -216,7 +206,7 @@ export const AdminDashboard: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <Link
               to="/admin/settings"
-              className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FFFFFF] border border-[#C6E5D2] hover:border-[#176B45] transition-colors dex-press"
+              className="flex items-start gap-2.5 p-3 rounded-[14px] bg-[#FFFFFF] border border-[#C6E5D2] hover:border-[#176B45] transition-colors dex-press"
             >
               {settingsReady ? (
                 <CheckCircle2 className="w-4 h-4 text-[#176B45] shrink-0 mt-0.5" aria-hidden="true" />
@@ -233,7 +223,7 @@ export const AdminDashboard: React.FC = () => {
 
             <Link
               to="/admin/categories"
-              className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FFFFFF] border border-[#C6E5D2] hover:border-[#176B45] transition-colors dex-press"
+              className="flex items-start gap-2.5 p-3 rounded-[14px] bg-[#FFFFFF] border border-[#C6E5D2] hover:border-[#176B45] transition-colors dex-press"
             >
               {categoriesCount > 0 ? (
                 <CheckCircle2 className="w-4 h-4 text-[#176B45] shrink-0 mt-0.5" aria-hidden="true" />
@@ -250,7 +240,7 @@ export const AdminDashboard: React.FC = () => {
 
             <Link
               to="/admin/products/new"
-              className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FFFFFF] border border-[#C6E5D2] hover:border-[#176B45] transition-colors dex-press"
+              className="flex items-start gap-2.5 p-3 rounded-[14px] bg-[#FFFFFF] border border-[#C6E5D2] hover:border-[#176B45] transition-colors dex-press"
             >
               {totalProducts > 0 ? (
                 <CheckCircle2 className="w-4 h-4 text-[#176B45] shrink-0 mt-0.5" aria-hidden="true" />
@@ -270,19 +260,13 @@ export const AdminDashboard: React.FC = () => {
 
       {/* Recent Products Showcase */}
       <section className="space-y-3 sm:space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#17231C]">Recent Products</h2>
-            <p className="text-xs text-[#5C6B62]">Latest listings in your catalogue</p>
-          </div>
-          <Link
-            to="/admin/products"
-            className="text-xs sm:text-sm font-semibold text-[#176B45] hover:text-[#123D2A] inline-flex items-center gap-1"
-          >
-            <span>View All</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
+        <SectionHeader
+          eyebrow="Catalogue"
+          title="Recent Products"
+          description="Latest listings in your catalogue"
+          ctaLabel="View All"
+          ctaTo="/admin/products"
+        />
 
         {recentProducts.length === 0 ? (
           <Card className="p-6 text-center space-y-2 border-dashed border-[#C6E5D2] bg-[#F7FAF8]">
@@ -296,7 +280,7 @@ export const AdminDashboard: React.FC = () => {
             {recentProducts.map((p) => (
               <div
                 key={p.id}
-                className="bg-[#FFFFFF] rounded-2xl border border-[#E2EAE5] shadow-xs overflow-hidden flex flex-row sm:flex-col dex-card-interactive"
+                className="bg-[#FFFFFF] rounded-[20px] border border-[#E2EAE5] shadow-xs overflow-hidden flex flex-row sm:flex-col dex-card-interactive"
               >
                 <div className="w-24 sm:w-full h-24 sm:h-36 bg-[#F7FAF8] shrink-0 overflow-hidden">
                   <ProductImage
@@ -314,9 +298,7 @@ export const AdminDashboard: React.FC = () => {
                     <h3 className="font-semibold text-[#17231C] text-xs sm:text-sm truncate mt-0.5" title={p.name}>
                       {p.name}
                     </h3>
-                    <p className="text-xs sm:text-sm font-extrabold text-[#0E3021] font-mono-num mt-1">
-                      {formatNaira(p.priceNgn)}
-                    </p>
+                    <Price amount={p.priceNgn} variant="sm" className="mt-1 block" />
                   </div>
 
                   <div className="flex items-center justify-between gap-2 mt-2.5 pt-2.5 border-t border-[#E2EAE5]">
@@ -343,7 +325,6 @@ export const AdminDashboard: React.FC = () => {
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     </div>
-
                   </div>
                 </div>
               </div>
@@ -351,6 +332,6 @@ export const AdminDashboard: React.FC = () => {
           </div>
         )}
       </section>
-    </div>
+    </Shell>
   );
 };

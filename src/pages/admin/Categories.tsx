@@ -18,7 +18,7 @@ import { ProductImage } from '../../components/ProductImage';
 import { useStoreData } from '../../context/StoreDataContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { Badge, BottomSheetModal, Button, Input, Skeleton, Textarea } from '../../components/ui';
+import { Badge, BottomSheetModal, Button, Input, Skeleton, Textarea, SectionHeader, Shell } from '../../components/ui';
 
 export interface CategoryRecord {
   id: string;
@@ -384,29 +384,17 @@ export const AdminCategories: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#17231C] tracking-tight">
-            Categories
-          </h1>
-          <p className="text-xs sm:text-sm text-[#5C6B62] mt-0.5">
-            Create and manage store categories and organize products under each department.
-          </p>
-        </div>
-        <Button
-          variant="primary"
-          onClick={openCreateModal}
-          className="w-full sm:w-auto"
-          leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
-        >
-          Add New Category
-        </Button>
-      </div>
+    <Shell maxWidth="xl">
+      <SectionHeader
+        eyebrow="Departments"
+        title="Categories"
+        description="Create and manage store categories and organize products under each department."
+        ctaLabel="Add New Category"
+        ctaOnClick={openCreateModal}
+      />
 
       {loadError && (
-        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm flex items-center gap-2">
+        <div className="p-3.5 rounded-[14px] bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{loadError}</span>
         </div>
@@ -415,14 +403,14 @@ export const AdminCategories: React.FC = () => {
       {isLoading && (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-2xl" />
+            <Skeleton key={i} className="h-20 rounded-[20px]" />
           ))}
         </div>
       )}
 
       {/* Empty State */}
       {!isLoading && categories.length === 0 && !loadError && (
-        <div className="bg-[#FFFFFF] rounded-2xl border border-[#E2EAE5] p-8 text-center space-y-3">
+        <div className="bg-[#FFFFFF] rounded-[20px] border border-[#E2EAE5] p-8 text-center space-y-3">
           <p className="text-sm font-bold text-[#17231C]">No categories created yet</p>
           <p className="text-xs text-[#5C6B62] max-w-md mx-auto">
             Create your first category (e.g., Clothing, Shoes, Bags &amp; Accessories) so you can assign new products to it.
@@ -441,10 +429,10 @@ export const AdminCategories: React.FC = () => {
           {categories.map((cat) => (
             <div
               key={cat.id || cat.slug}
-              className="bg-[#FFFFFF] rounded-2xl border border-[#E2EAE5] shadow-xs p-3.5 space-y-3"
+              className="bg-[#FFFFFF] rounded-[20px] border border-[#E2EAE5] shadow-xs p-3.5 space-y-3"
             >
               <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-xl bg-[#F7FAF8] overflow-hidden border border-[#E2EAE5] shrink-0">
+                <div className="w-14 h-14 rounded-[14px] bg-[#F7FAF8] overflow-hidden border border-[#E2EAE5] shrink-0">
                   <ProductImage
                     src={cat.image_url || ''}
                     alt={cat.name}
@@ -482,14 +470,14 @@ export const AdminCategories: React.FC = () => {
               <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-[#E2EAE5]">
                 <Link
                   to={`/admin/products?category=${cat.id}`}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#EAF5EE] text-[#123D2A] border border-[#C6E5D2] text-xs font-semibold min-h-[40px] dex-press"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-[#EAF5EE] text-[#123D2A] border border-[#C6E5D2] text-xs font-semibold min-h-[40px] dex-press"
                 >
                   <Package className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Products ({productCountsByCat[cat.id] || 0})</span>
                 </Link>
                 <Link
                   to={`/admin/products/new?category=${cat.id}`}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#C6E5D2] text-[#176B45] hover:bg-[#EAF5EE] text-xs font-semibold min-h-[40px] dex-press"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] border border-[#C6E5D2] text-[#176B45] hover:bg-[#EAF5EE] text-xs font-semibold min-h-[40px] dex-press"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Add Product</span>
@@ -520,7 +508,7 @@ export const AdminCategories: React.FC = () => {
 
       {/* DESKTOP TABLE (lg+) */}
       {!isLoading && categories.length > 0 && (
-        <div className="hidden lg:block overflow-hidden rounded-2xl border border-[#E2EAE5] bg-[#FFFFFF] shadow-xs">
+        <div className="hidden lg:block overflow-hidden rounded-[20px] border border-[#E2EAE5] bg-[#FFFFFF] shadow-xs">
           <table className="min-w-full divide-y divide-[#E2EAE5]">
             <thead className="bg-[#F7FAF8]">
               <tr>
@@ -546,7 +534,7 @@ export const AdminCategories: React.FC = () => {
                 <tr key={cat.id || cat.slug} className="hover:bg-[#F7FAF8]/70 transition-colors">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl overflow-hidden bg-[#F7FAF8] border border-[#E2EAE5] shrink-0">
+                      <div className="h-10 w-10 rounded-[14px] overflow-hidden bg-[#F7FAF8] border border-[#E2EAE5] shrink-0">
                         <ProductImage
                           src={cat.image_url || ''}
                           alt={cat.name}
@@ -592,7 +580,7 @@ export const AdminCategories: React.FC = () => {
                     <div className="flex items-center justify-end gap-1.5">
                       <Link
                         to={`/admin/products/new?category=${cat.id}`}
-                        className="p-2 text-[#176B45] hover:bg-[#EAF5EE] rounded-lg transition-colors"
+                        className="p-2 text-[#176B45] hover:bg-[#EAF5EE] rounded-[10px] transition-colors"
                         title={`Add product in ${cat.name}`}
                         aria-label={`Add product in ${cat.name}`}
                       >
@@ -601,7 +589,7 @@ export const AdminCategories: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openEditModal(cat)}
-                        className="p-2 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-lg transition-colors"
+                        className="p-2 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-[10px] transition-colors"
                         title="Edit category"
                       >
                         <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -609,7 +597,7 @@ export const AdminCategories: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(cat)}
-                        className="p-2 text-[#7B8A80] hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                        className="p-2 text-[#7B8A80] hover:text-red-700 hover:bg-red-50 rounded-[10px] transition-colors"
                         title="Delete category"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -634,7 +622,7 @@ export const AdminCategories: React.FC = () => {
           {formError && (
             <div
               role="alert"
-              className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2"
+              className="p-3 bg-red-50 border border-red-200 rounded-[14px] text-xs text-red-700 flex items-center gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{formError}</span>
@@ -689,8 +677,8 @@ export const AdminCategories: React.FC = () => {
             <label className="block text-xs sm:text-sm font-semibold text-[#17231C]">
               Category Image
             </label>
-            <div className="flex items-center gap-3 p-3 bg-[#F7FAF8] border border-[#E2EAE5] rounded-xl">
-              <div className="w-16 h-16 rounded-xl bg-[#FFFFFF] border border-[#E2EAE5] overflow-hidden shrink-0 flex items-center justify-center">
+            <div className="flex items-center gap-3 p-3 bg-[#F7FAF8] border border-[#E2EAE5] rounded-[14px]">
+              <div className="w-16 h-16 rounded-[14px] bg-[#FFFFFF] border border-[#E2EAE5] overflow-hidden shrink-0 flex items-center justify-center">
                 {imagePreviewUrl ? (
                   <img
                     src={imagePreviewUrl}
@@ -706,7 +694,7 @@ export const AdminCategories: React.FC = () => {
                   type="file"
                   accept="image/*"
                   onChange={handleImageSelect}
-                  className="text-xs text-[#5C6B62] w-full file:mr-2.5 file:py-2 file:px-3 file:rounded-xl file:border file:border-[#C6E5D2] file:text-xs file:font-semibold file:bg-[#EAF5EE] file:text-[#123D2A] hover:file:bg-[#D9F0E2] cursor-pointer"
+                  className="text-xs text-[#5C6B62] w-full file:mr-2.5 file:py-2 file:px-3 file:rounded-[14px] file:border file:border-[#C6E5D2] file:text-xs file:font-semibold file:bg-[#EAF5EE] file:text-[#123D2A] hover:file:bg-[#D9F0E2] cursor-pointer"
                 />
                 <p className="text-[11px] text-[#7B8A80] mt-1">
                   {isCompressingImage
@@ -773,6 +761,6 @@ export const AdminCategories: React.FC = () => {
           </div>
         </div>
       </BottomSheetModal>
-    </div>
+    </Shell>
   );
 };

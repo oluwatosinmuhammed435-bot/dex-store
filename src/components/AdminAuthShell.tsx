@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import authFashionEditorial from '../assets/images/auth_fashion_editorial.jpg';
+import { dexColors, dexRadius } from '../design-system/tokens';
 
 interface AdminAuthShellProps {
   brandName: string;
@@ -20,9 +21,9 @@ export const AdminAuthShell: React.FC<AdminAuthShellProps> = ({
   footer,
 }) => {
   return (
-    <div className="min-h-dvh bg-[#FFFFFF] lg:grid lg:grid-cols-12">
+    <div className={`min-h-dvh bg-[${dexColors.white}] lg:grid lg:grid-cols-12`}>
       {/* DESKTOP LEFT PANEL (lg+): Full-Height Editorial Fashion Split */}
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative flex-col justify-between overflow-hidden bg-[#0E3021] p-10 xl:p-14">
+      <aside className={`hidden lg:flex lg:col-span-6 xl:col-span-7 relative flex-col justify-between overflow-hidden bg-[${dexColors.deep}] p-10 xl:p-14`}>
         <img
           src={authFashionEditorial}
           alt={`${brandName} boutique collection studio with tailored linen, knitwear, leather tote, and minimalist sneakers`}
@@ -36,14 +37,14 @@ export const AdminAuthShell: React.FC<AdminAuthShellProps> = ({
         {/* Brand Lockup */}
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link to="/" className="inline-flex items-center gap-2.5 group">
-            <span className="w-9 h-9 rounded-xl bg-[#176B45] border border-[#279B62]/40 text-[#FFFFFF] font-display font-bold text-base inline-flex items-center justify-center shadow-sm">
+            <span className={`w-9 h-9 rounded-[${dexRadius.lg}] bg-[${dexColors.brand}] border border-[${dexColors.fresh}]/40 text-[${dexColors.white}] font-display font-bold text-base inline-flex items-center justify-center shadow-sm`}>
               D
             </span>
-            <span className="text-lg font-extrabold text-[#FFFFFF] tracking-tight group-hover:text-[#D9F0E2] transition-colors">
+            <span className="text-lg font-extrabold text-[${dexColors.white}] tracking-tight group-hover:text-[${dexColors.mint}] transition-colors">
               {brandName}
             </span>
           </Link>
-          <span className="px-3 py-1 rounded-full bg-[#FFFFFF]/12 backdrop-blur-xs border border-[#FFFFFF]/15 text-[11px] font-semibold tracking-wide text-[#EAF5EE]">
+          <span className={`px-3 py-1 rounded-[${dexRadius.full}] bg-[${dexColors.white}]/12 backdrop-blur-xs border border-[${dexColors.white}]/15 text-[11px] font-semibold tracking-wide text-[${dexColors.pale}]`}>
             Store Management
           </span>
         </div>
@@ -96,14 +97,14 @@ export const AdminAuthShell: React.FC<AdminAuthShellProps> = ({
           <div className="relative z-10 h-full flex flex-col justify-between px-5 pt-5 pb-9">
             <div className="flex items-center justify-between gap-2">
               <Link to="/" className="inline-flex items-center gap-2">
-                <span className="w-8 h-8 rounded-lg bg-[#176B45] border border-[#279B62]/40 text-[#FFFFFF] font-display font-bold text-sm inline-flex items-center justify-center shadow-xs">
+                <span className={`w-8 h-8 rounded-[${dexRadius.md}] bg-[${dexColors.brand}] border border-[${dexColors.fresh}]/40 text-[${dexColors.white}] font-display font-bold text-sm inline-flex items-center justify-center shadow-xs`}>
                   D
                 </span>
                 <span className="text-base font-extrabold text-[#FFFFFF] tracking-tight">
                   {brandName}
                 </span>
               </Link>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FFFFFF]/12 border border-[#FFFFFF]/15 text-[10px] font-semibold text-[#EAF5EE]">
+              <span className={`px-2.5 py-0.5 rounded-[${dexRadius.full}] bg-[${dexColors.white}]/12 border border-[${dexColors.white}]/15 text-[10px] font-semibold text-[${dexColors.pale}]`}>
                 Admin
               </span>
             </div>
@@ -123,13 +124,13 @@ export const AdminAuthShell: React.FC<AdminAuthShellProps> = ({
         <div className="flex-1 -mt-6 relative z-10 rounded-t-3xl bg-[#FFFFFF] px-5 pt-6 pb-8 shadow-[0_-8px_28px_rgba(14,48,33,0.14)] lg:mt-0 lg:rounded-none lg:shadow-none lg:px-10 xl:px-16 lg:py-12 lg:flex lg:flex-col lg:justify-center">
           <div className="w-full max-w-[400px] mx-auto space-y-6">
             <header className="space-y-1.5">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#176B45]">
+              <p className={`text-[11px] font-bold uppercase tracking-[0.16em] text-[${dexColors.brand}]`}>
                 {eyebrow}
               </p>
-              <h1 className="font-display text-2xl sm:text-[26px] font-extrabold text-[#123D2A] tracking-tight leading-tight">
+              <h1 className={`font-display text-2xl sm:text-[26px] font-extrabold text-[${dexColors.forest}] tracking-tight leading-tight`}>
                 {title}
               </h1>
-              <p className="text-xs sm:text-sm text-[#5C6B62] leading-relaxed">
+              <p className={`text-xs sm:text-sm text-[${dexColors.textSecondary}] leading-relaxed`}>
                 {subtitle}
               </p>
             </header>

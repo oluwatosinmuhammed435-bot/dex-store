@@ -16,8 +16,8 @@ import {
 
 test('extractStorageObjectPath extracts bucket-relative object key cleanly', () => {
   const url =
-    'https://amxzpbilefkejbpkivgx.supabase.co/storage/v1/object/public/product-images/products/corolla-123/card.webp?t=99';
-  assert.equal(extractStorageObjectPath(url), 'products/corolla-123/card.webp');
+    'https://amxzpbilefkejbpkivgx.supabase.co/storage/v1/object/public/product-images/products/womens-leather-tote-bag-123/card.webp?t=99';
+  assert.equal(extractStorageObjectPath(url), 'products/womens-leather-tote-bag-123/card.webp');
   assert.equal(extractStorageObjectPath('/src/assets/images/sample.jpg'), null);
   assert.equal(extractStorageObjectPath(''), null);
 });
@@ -25,42 +25,42 @@ test('extractStorageObjectPath extracts bucket-relative object key cleanly', () 
 test('mapDatabaseProductToProduct maps live schema columns to Product interface', () => {
   const mapped = mapDatabaseProductToProduct({
     id: '11111111-1111-1111-1111-111111111111',
-    name: 'Ceramic Brake Pad Kit',
-    slug: 'ceramic-brake-pad-kit-123',
-    reference: 'DEX-CER-4421',
+    name: 'Structured Leather Tote Bag',
+    slug: 'structured-leather-tote-bag-123',
+    reference: 'DEX-TOT-4421',
     category_id: '22222222-2222-2222-2222-222222222222',
     price_ngn: '95000',
     stock_quantity: 12,
     availability: 'In Stock',
     featured: true,
-    description: 'Low-dust ceramic brake pads engineered for quiet operation.',
-    image_url: 'https://cdn.example/product-images/products/pad/card.webp',
+    description: 'Structured leather tote with interior zip pocket and detachable shoulder strap.',
+    image_url: 'https://cdn.example/product-images/products/tote/card.webp',
     gallery: [
-      'https://cdn.example/product-images/products/pad/full.webp',
-      'https://cdn.example/product-images/products/pad/card.webp',
+      'https://cdn.example/product-images/products/tote/full.webp',
+      'https://cdn.example/product-images/products/tote/card.webp',
     ],
-    specifications: { Axle: 'Front', Compound: 'Ceramic' },
+    specifications: { Material: 'Full-Grain Leather', Capacity: '12 Liters' },
     is_active: true,
     created_at: '2026-11-20T10:00:00Z',
     updated_at: '2026-11-21T12:00:00Z',
     categories: {
       id: '22222222-2222-2222-2222-222222222222',
-      name: 'Car Parts',
-      slug: 'car-parts',
+      name: 'Bags & Accessories',
+      slug: 'bags-accessories',
     },
   });
 
-  assert.equal(mapped.name, 'Ceramic Brake Pad Kit');
+  assert.equal(mapped.name, 'Structured Leather Tote Bag');
   assert.equal(mapped.priceNgn, 95000);
   assert.equal(mapped.stockQuantity, 12);
-  assert.equal(mapped.category, 'Car Parts');
-  assert.equal(mapped.categorySlug, 'car-parts');
-  assert.equal(mapped.image, 'https://cdn.example/product-images/products/pad/card.webp');
+  assert.equal(mapped.category, 'Bags & Accessories');
+  assert.equal(mapped.categorySlug, 'bags-accessories');
+  assert.equal(mapped.image, 'https://cdn.example/product-images/products/tote/card.webp');
   assert.equal(mapped.gallery.length, 2);
-  assert.equal(mapped.gallery[0].url, 'https://cdn.example/product-images/products/pad/full.webp');
+  assert.equal(mapped.gallery[0].url, 'https://cdn.example/product-images/products/tote/full.webp');
   assert.deepEqual(mapped.specifications, [
-    { label: 'Axle', value: 'Front' },
-    { label: 'Compound', value: 'Ceramic' },
+    { label: 'Material', value: 'Full-Grain Leather' },
+    { label: 'Capacity', value: '12 Liters' },
   ]);
   assert.equal(mapped.isSample, false);
   assert.equal(mapped.isActive, true);
@@ -70,15 +70,15 @@ test('mapDatabaseProductToProduct maps live schema columns to Product interface'
 test('mapDatabaseCategoryToItem normalizes DB category row cleanly', () => {
   const cat = mapDatabaseCategoryToItem({
     id: 'cat-1',
-    name: 'Performance Tuning',
-    slug: 'performance-tuning',
-    image_url: 'https://cdn.example/product-images/categories/tuning.webp',
+    name: 'Evening Clutches',
+    slug: 'evening-clutches',
+    image_url: 'https://cdn.example/product-images/categories/clutches.webp',
     is_active: true,
   });
 
-  assert.equal(cat.name, 'Performance Tuning');
-  assert.equal(cat.slug, 'performance-tuning');
-  assert.equal(cat.image, 'https://cdn.example/product-images/categories/tuning.webp');
+  assert.equal(cat.name, 'Evening Clutches');
+  assert.equal(cat.slug, 'evening-clutches');
+  assert.equal(cat.image, 'https://cdn.example/product-images/categories/clutches.webp');
   assert.equal(cat.shortDescription, '');
   assert.equal(cat.editorialSummary, '');
   assert.deepEqual(cat.highlights, []);
@@ -89,23 +89,23 @@ test('mapDatabaseCategoryToItem normalizes DB category row cleanly', () => {
 test('mapDatabaseCategoryToItem preserves live descriptions and highlights without static seed fallback', () => {
   const cat = mapDatabaseCategoryToItem({
     id: 'cat-2',
-    name: 'Car Parts',
-    slug: 'car-parts',
+    name: 'Bags & Accessories',
+    slug: 'bags-accessories',
     short_description: 'Live short description',
     editorial_summary: 'Live editorial summary',
-    highlights: ['OEM Lamps', 'Brake Hardware'],
-    image_url: 'https://cdn.example/product-images/categories/parts.webp',
+    highlights: ['Evening Weddings', 'Office Wear'],
+    image_url: 'https://cdn.example/product-images/categories/bags.webp',
     is_active: true,
   });
 
   assert.equal(cat.shortDescription, 'Live short description');
   assert.equal(cat.editorialSummary, 'Live editorial summary');
-  assert.deepEqual(cat.highlights, ['OEM Lamps', 'Brake Hardware']);
+  assert.deepEqual(cat.highlights, ['Evening Weddings', 'Office Wear']);
 
   const emptyCat = mapDatabaseCategoryToItem({
     id: 'cat-3',
-    name: 'Car Parts',
-    slug: 'car-parts',
+    name: 'Bags & Accessories',
+    slug: 'bags-accessories',
     image_url: '',
     is_active: true,
   });
@@ -119,8 +119,8 @@ test('mapDatabaseCategoryToItem preserves live descriptions and highlights witho
 test('mapDatabaseProductToProduct reads stock_quantity and safely falls back to legacy stock column', () => {
   const legacyMapped = mapDatabaseProductToProduct({
     id: '33333333-3333-3333-3333-333333333333',
-    name: 'Legacy Stock Rotor',
-    slug: 'legacy-stock-rotor',
+    name: 'Classic Canvas Satchel',
+    slug: 'classic-canvas-satchel',
     price_ngn: 45000,
     stock: 7,
     short_description: 'Direct short summary',
@@ -140,7 +140,7 @@ test('storefront fetchers return clean empty data without hardcoded samples when
   assert.deepEqual(catResult.categories, []);
   assert.equal(catResult.hasLiveCategories, false);
 
-  const single = await fetchProductBySlug('toyota-corolla-headlamp');
+  const single = await fetchProductBySlug('womens-leather-tote-bag-123');
   assert.equal(single, null);
 
   const settings = await fetchStoreSettings();
@@ -173,19 +173,19 @@ test('formatWhatsAppDisplay and resolveWhatsAppDisplay override stale placeholde
 });
 
 test('getDistinctGalleryItems collapses responsive size variants into one slide with srcSet while keeping distinct photos', () => {
-  const base = 'https://cdn.example/product-images/products/headlamp-1';
+  const base = 'https://cdn.example/product-images/products/womens-leather-tote-1';
   const items = getDistinctGalleryItems(
     [
       { url: `${base}/card.webp`, caption: 'Primary photo' },
       { url: `${base}/thumb.webp`, caption: 'Primary thumb' },
       { url: `${base}/detail.webp`, caption: 'Primary detail' },
       { url: `${base}/full.webp`, caption: 'Primary full' },
-      { url: 'https://cdn.example/product-images/products/headlamp-1-extra-1.webp?t=1', caption: 'Side angle' },
-      { url: 'https://cdn.example/product-images/products/headlamp-1-extra-1.webp?t=2', caption: 'Duplicate query' },
-      { url: 'https://cdn.example/product-images/products/headlamp-1-extra-2.webp', caption: 'Rear connector' },
+      { url: 'https://cdn.example/product-images/products/womens-leather-tote-1-extra-1.webp?t=1', caption: 'Side angle' },
+      { url: 'https://cdn.example/product-images/products/womens-leather-tote-1-extra-1.webp?t=2', caption: 'Duplicate query' },
+      { url: 'https://cdn.example/product-images/products/womens-leather-tote-1-extra-2.webp', caption: 'Rear connector' },
     ],
     `${base}/card.webp`,
-    'Corolla Headlamp'
+    "Women's Leather Tote"
   );
 
   assert.equal(items.length, 3);
@@ -194,18 +194,18 @@ test('getDistinctGalleryItems collapses responsive size variants into one slide 
     items[0].srcSet,
     `${base}/thumb.webp 200w, ${base}/card.webp 400w, ${base}/detail.webp 800w, ${base}/full.webp 1200w`
   );
-  assert.equal(items[1].url, 'https://cdn.example/product-images/products/headlamp-1-extra-1.webp?t=1');
-  assert.equal(items[2].url, 'https://cdn.example/product-images/products/headlamp-1-extra-2.webp');
+  assert.equal(items[1].url, 'https://cdn.example/product-images/products/womens-leather-tote-1-extra-1.webp?t=1');
+  assert.equal(items[2].url, 'https://cdn.example/product-images/products/womens-leather-tote-1-extra-2.webp');
 
-  const fallbackOnly = getDistinctGalleryItems([], `${base}/card.webp`, 'Corolla Headlamp');
-  assert.deepEqual(fallbackOnly, [{ url: `${base}/card.webp`, caption: 'Corolla Headlamp' }]);
+  const fallbackOnly = getDistinctGalleryItems([], `${base}/card.webp`, "Women's Leather Tote");
+  assert.deepEqual(fallbackOnly, [{ url: `${base}/card.webp`, caption: "Women's Leather Tote" }]);
 });
 
 test('getMaxOrderQuantity caps In Stock products to live stockQuantity and allows up to 99 otherwise', () => {
   const baseProduct = mapDatabaseProductToProduct({
     id: '44444444-4444-4444-4444-444444444444',
-    name: 'Brake Rotor',
-    slug: 'brake-rotor',
+    name: 'Canvas Satchel',
+    slug: 'canvas-satchel',
     price_ngn: 55000,
     stock_quantity: 4,
     availability: 'In Stock',

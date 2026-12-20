@@ -5,6 +5,7 @@ import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { CartDrawer } from '../components/CartDrawer';
 import { MobileBottomNav } from '../components/MobileBottomNav';
+import { PageTransition } from '../components/ui/PageTransition';
 
 export const StoreLayout: React.FC = () => {
   const { pathname } = useLocation();
@@ -15,21 +16,16 @@ export const StoreLayout: React.FC = () => {
   }, [pathname]);
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#FFFFFF] text-[#17231C]">
+    <div className="min-h-dvh flex flex-col bg-[var(--dex-white)] text-[var(--dex-text-primary)]">
       <Navbar />
       <CartDrawer />
       <main className="flex-1">
-        <motion.div
-          key={pathname}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
-        >
+        <PageTransition location={location} variant="shell">
           <Outlet />
-        </motion.div>
+        </PageTransition>
       </main>
       {/* Safe bottom clearance above fixed MobileBottomNav on mobile */}
-      <div className="pb-[72px] md:pb-0 bg-[#0E3021]">
+      <div className="pb-[72px] md:pb-0 bg-[var(--dex-deep)]">
         <Footer />
       </div>
       <MobileBottomNav />

@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { checkIsAdmin } from '../lib/supabase';
 import { ShieldAlert, Loader2, LogOut, ArrowLeft } from 'lucide-react';
 import { Button } from './ui';
+import { dexColors, dexRadius } from '../design-system/tokens';
 
 /**
  * Route protection guard for the DEX STORES Administrator Interface.
@@ -18,14 +19,14 @@ export const AdminGuard: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh flex flex-col items-center justify-center bg-[#F7FAF8] p-6 text-center">
-        <div className="w-12 h-12 rounded-2xl bg-[#EAF5EE] border border-[#C6E5D2] flex items-center justify-center mb-3">
-          <Loader2 className="w-6 h-6 text-[#176B45] animate-spin" aria-hidden="true" />
+      <div className={`min-h-dvh flex flex-col items-center justify-center bg-[${dexColors.surfaceMuted}] p-6 text-center`}>
+        <div className={`w-12 h-12 rounded-[${dexRadius.xl}] bg-[${dexColors.pale}] border border-[${dexColors.sage}] flex items-center justify-center mb-3`}>
+          <Loader2 className="w-6 h-6 text-[${dexColors.brand}] animate-spin" aria-hidden="true" />
         </div>
-        <h2 className="text-base sm:text-lg font-bold text-[#123D2A]">
+        <h2 className={`text-base sm:text-lg font-bold text-[${dexColors.forest}]`}>
           Verifying Administrator Session
         </h2>
-        <p className="text-xs text-[#5C6B62] mt-1">DEX STORES Secure Gateway</p>
+        <p className={`text-xs text-[${dexColors.textSecondary}] mt-1`}>DEX STORES Secure Gateway</p>
       </div>
     );
   }
@@ -38,33 +39,35 @@ export const AdminGuard: React.FC = () => {
     const liveAdminVerdict = checkIsAdmin(user);
 
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-[#F7FAF8] p-4">
-        <div className="bg-[#FFFFFF] p-6 sm:p-8 rounded-2xl shadow-md max-w-md w-full border border-[#E2EAE5] text-center space-y-5">
-          <div className="w-14 h-14 bg-red-50 border border-red-200 text-red-600 rounded-2xl flex items-center justify-center mx-auto">
+      <div className={`min-h-dvh flex items-center justify-center bg-[${dexColors.surfaceMuted}] p-4`}>
+        <div className={`bg-[${dexColors.white}] p-6 sm:p-8 rounded-[${dexRadius.xl}] shadow-md max-w-md w-full border border-[${dexColors.border}] text-center space-y-5`}>
+          <div className={`w-14 h-14 bg-red-50 border border-red-200 text-red-600 rounded-[${dexRadius.xl}] flex items-center justify-center mx-auto`}>
             <ShieldAlert className="w-7 h-7" aria-hidden="true" />
           </div>
 
           <div>
-            <h1 className="text-xl font-bold text-[#17231C]">Access Denied</h1>
-            <p className="text-sm text-[#5C6B62] mt-2">
-              Your account (<span className="font-semibold text-[#17231C]">{user.email}</span>) is signed in,
+            <h1 className={`text-xl font-bold text-[${dexColors.textPrimary}]`}>Access Denied</h1>
+            <p className={`text-sm text-[${dexColors.textSecondary}] mt-2`}>
+              Your account (<span className="font-semibold text-[${dexColors.textPrimary}]">{user.email}</span>) is signed in,
               but does not possess the trusted administrator role.
             </p>
           </div>
 
-          <div className="p-3.5 bg-red-50/70 border border-red-200 rounded-xl text-left text-xs text-red-800 space-y-1">
+          <div className={`p-3.5 bg-red-50/70 border border-red-200 rounded-[${dexRadius.lg}] text-left text-xs text-red-800 space-y-1`}>
             <p className="font-semibold">Security Policy Notice</p>
             <p>
               Administrator permissions must be provisioned in{' '}
-              <code className="font-mono bg-red-100 px-1.5 py-0.5 rounded">app_metadata.role = 'admin'</code>.
+              <code className={`font-mono bg-red-100 px-1.5 py-0.5 rounded-[${dexRadius.md}]`}>
+                app_metadata.role = 'admin'
+              </code>.
             </p>
           </div>
 
-          <details className="text-left text-xs border border-[#E2EAE5] rounded-xl p-3 bg-[#F7FAF8]">
-            <summary className="font-semibold text-[#5C6B62] cursor-pointer">
+          <details className={`text-left text-xs border border-[${dexColors.border}] rounded-[${dexRadius.lg}] p-3 bg-[${dexColors.surfaceMuted}]`}>
+            <summary className={`font-semibold text-[${dexColors.textSecondary}] cursor-pointer`}>
               Diagnostic Metadata Details
             </summary>
-            <div className="mt-2 font-mono text-[11px] text-[#17231C] space-y-1 overflow-x-auto">
+            <div className={`mt-2 font-mono text-[11px] text-[${dexColors.textPrimary}] space-y-1 overflow-x-auto`}>
               <p>AuthContext isAdmin: {String(isAdmin)}</p>
               <p>checkIsAdmin(user): {String(liveAdminVerdict)}</p>
               <p>app_metadata: {JSON.stringify(user.app_metadata || {})}</p>
@@ -82,7 +85,7 @@ export const AdminGuard: React.FC = () => {
             </Button>
             <a
               href="/"
-              className="inline-flex items-center justify-center gap-2 border border-[#E2EAE5] text-[#5C6B62] hover:bg-[#F7FAF8] hover:text-[#17231C] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold min-h-[44px] dex-press"
+              className={`inline-flex items-center justify-center gap-2 border border-[${dexColors.border}] text-[${dexColors.textSecondary}] hover:bg-[${dexColors.surfaceMuted}] hover:text-[${dexColors.textPrimary}] px-4 py-2.5 rounded-[${dexRadius.lg}] text-xs sm:text-sm font-semibold min-h-[44px] dex-press`}
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Storefront</span>

@@ -4,7 +4,8 @@ import { MessageCircle } from 'lucide-react';
 import { useStoreData } from '../context/StoreDataContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { buildWhatsAppGeneralUrl } from '../utils/catalogue';
-import { Button, Input, Select, Textarea } from '../components/ui';
+import { Button, Input, Select, Textarea, SectionHeader, Shell } from '../components/ui';
+import { dexRadius } from '../design-system/tokens';
 
 export const ContactPage: React.FC = () => {
   const { categories, storeConfig } = useStoreData();
@@ -38,68 +39,60 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#FFFFFF]">
-      <section className="bg-[#F7FAF8] border-b border-[#E2EAE5]">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-2.5">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[#5C6B62]">
-            <Link to="/" className="hover:text-[#176B45]">
-              Home
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="text-[#17231C] font-semibold">Contact</span>
-          </nav>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#17231C] tracking-tight">
-            Contact &amp; WhatsApp Order Desk
-          </h1>
-          <p className="text-sm text-[#5C6B62] max-w-2xl">
-            Reach out to {storeConfig.brandName} via WhatsApp for sizing questions, bulk orders, or general product enquiries.
-          </p>
+    <Shell maxWidth="xl">
+      <section className="bg-[var(--dex-offwhite)] border-b border-[var(--dex-border)]">
+        <div className="py-10 sm:py-12 space-y-2.5">
+          <SectionHeader
+            eyebrow="Contact"
+            title="Contact &amp; WhatsApp Order Desk"
+            description="Reach out to {storeConfig.brandName} via WhatsApp for sizing questions, bulk orders, or general product enquiries."
+          />
         </div>
       </section>
 
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+      <section className="py-10 sm:py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10">
           {/* Left Column: Contact Channels */}
           <div className="lg:col-span-5 space-y-5">
             <div className="space-y-1.5">
-              <h2 className="text-lg font-bold text-[#17231C]">
+              <h2 className="text-lg font-bold text-[var(--dex-text-primary)]">
                 Storefront Contact Channels
               </h2>
-              <p className="text-sm text-[#5C6B62] leading-relaxed">
+              <p className="text-sm text-[var(--dex-text-secondary)] leading-relaxed">
                 Direct channels configured for {storeConfig.brandName}.
               </p>
             </div>
 
-            <dl className="divide-y divide-[#E2EAE5] border border-[#E2EAE5] rounded-2xl bg-[#FFFFFF] px-5 text-sm shadow-xs">
+            <dl className="divide-y divide-[var(--dex-border)] border border-[var(--dex-border)] rounded-[${dexRadius.lg}] bg-[var(--dex-white)] px-5 text-sm shadow-xs">
               <div className="py-4 space-y-1">
-                <dt className="text-xs font-semibold text-[#176B45]">WhatsApp Order Line</dt>
-                <dd className="text-[#17231C] font-mono-num">
+                <dt className="text-xs font-semibold text-[var(--dex-brand)]">WhatsApp Order Line</dt>
+                <dd className="text-[var(--dex-text-primary)] font-mono-num">
                   {storeConfig.whatsappDisplayPlaceholder}
                 </dd>
               </div>
               <div className="py-4 space-y-1">
-                <dt className="text-xs font-semibold text-[#176B45]">Email Address</dt>
-                <dd className="text-[#17231C]">{storeConfig.emailPlaceholder}</dd>
+                <dt className="text-xs font-semibold text-[var(--dex-brand)]">Email Address</dt>
+                <dd className="text-[var(--dex-text-primary)]">{storeConfig.emailPlaceholder}</dd>
               </div>
               <div className="py-4 space-y-1">
-                <dt className="text-xs font-semibold text-[#176B45]">Business Address</dt>
-                <dd className="text-[#17231C]">{storeConfig.addressPlaceholder}</dd>
+                <dt className="text-xs font-semibold text-[var(--dex-brand)]">Business Address</dt>
+                <dd className="text-[var(--dex-text-primary)]">{storeConfig.addressPlaceholder}</dd>
               </div>
               <div className="py-4 space-y-1">
-                <dt className="text-xs font-semibold text-[#176B45]">Operating Hours</dt>
-                <dd className="text-[#17231C]">{storeConfig.businessHoursPlaceholder}</dd>
+                <dt className="text-xs font-semibold text-[var(--dex-brand)]">Operating Hours</dt>
+                <dd className="text-[var(--dex-text-primary)]">{storeConfig.businessHoursPlaceholder}</dd>
               </div>
             </dl>
           </div>
 
           {/* Right Column: Interactive WhatsApp Enquiry Composer */}
           <div className="lg:col-span-7">
-            <div className="bg-[#F7FAF8] border border-[#E2EAE5] rounded-2xl p-5 sm:p-8 space-y-5 shadow-xs">
+            <div className="bg-[var(--dex-offwhite)] border border-[var(--dex-border)] rounded-[${dexRadius.lg}] p-5 sm:p-8 space-y-5 shadow-xs">
               <div className="space-y-1">
-                <h2 className="text-lg font-bold text-[#17231C]">
+                <h2 className="text-lg font-bold text-[var(--dex-text-primary)]">
                   Prepare a WhatsApp Enquiry
                 </h2>
-                <p className="text-xs text-[#5C6B62]">
+                <p className="text-xs text-[var(--dex-text-secondary)]">
                   Fill in your enquiry details below to compose a pre-filled WhatsApp message.
                 </p>
               </div>
@@ -157,6 +150,6 @@ export const ContactPage: React.FC = () => {
           </div>
         </div>
       </section>
-    </div>
+    </Shell>
   );
 };

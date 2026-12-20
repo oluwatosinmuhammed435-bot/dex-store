@@ -1,4 +1,5 @@
 import React from 'react';
+import { dexColors, dexRadius } from '../../design-system/tokens';
 
 export type BadgeVariant = 'success' | 'warning' | 'danger' | 'neutral' | 'brand';
 
@@ -11,8 +12,8 @@ export interface BadgeProps {
 
 const VARIANT_STYLES: Record<BadgeVariant, { container: string; dot: string }> = {
   success: {
-    container: 'bg-[#EAF5EE] text-[#123D2A] border-[#C6E5D2]',
-    dot: 'bg-[#279B62]',
+    container: 'bg-[var(--dex-pale)] text-[var(--dex-forest)] border-[var(--dex-sage)]',
+    dot: 'bg-[var(--dex-fresh)]',
   },
   warning: {
     container: 'bg-amber-50 text-amber-800 border-amber-200',
@@ -23,12 +24,12 @@ const VARIANT_STYLES: Record<BadgeVariant, { container: string; dot: string }> =
     dot: 'bg-red-500',
   },
   neutral: {
-    container: 'bg-[#F2F6F3] text-[#5C6B62] border-[#E2EAE5]',
-    dot: 'bg-[#7B8A80]',
+    container: 'bg-[var(--dex-surface-muted)] text-[var(--dex-text-secondary)] border-[var(--dex-border)]',
+    dot: 'bg-[var(--dex-text-muted)]',
   },
   brand: {
-    container: 'bg-[#D9F0E2] text-[#0E3021] border-[#B8DCC5]',
-    dot: 'bg-[#176B45]',
+    container: 'bg-[var(--dex-mint)] text-[var(--dex-deep)] border-[var(--dex-border-strong)]',
+    dot: 'bg-[var(--dex-brand)]',
   },
 };
 
@@ -41,9 +42,9 @@ export const Badge: React.FC<BadgeProps> = ({
   const styles = VARIANT_STYLES[variant];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${styles.container} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--dex-radius-full)] text-[11px] font-semibold border whitespace-nowrap ${styles.container} ${className}`}
     >
-      {dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${styles.dot}`} aria-hidden="true" />}
+      {dot && <span className={`w-1.5 h-1.5 rounded-[var(--dex-radius-full)] shrink-0 ${styles.dot}`} aria-hidden="true" />}
       {children}
     </span>
   );

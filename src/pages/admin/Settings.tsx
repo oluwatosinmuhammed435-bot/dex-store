@@ -9,7 +9,7 @@ import {
 import { useStoreData } from '../../context/StoreDataContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { Button, Input, Skeleton, Textarea } from '../../components/ui';
+import { Button, Input, Skeleton, Textarea, SectionHeader, Shell } from '../../components/ui';
 
 function stripPlaceholderHint(val: string): string {
   return val
@@ -114,20 +114,17 @@ export const AdminSettings: React.FC = () => {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-extrabold text-[#17231C] tracking-tight">
-          Store Settings
-        </h1>
-        <p className="text-xs sm:text-sm text-[#5C6B62] mt-0.5">
-          Configure business identity and the WhatsApp order desk number used across checkout.
-        </p>
-      </div>
+    <Shell maxWidth="xl">
+      <SectionHeader
+        eyebrow="Settings"
+        title="Store Settings"
+        description="Configure business identity and the WhatsApp order desk number used across checkout."
+      />
 
       {saveError && (
         <div
           role="alert"
-          className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs sm:text-sm flex items-center gap-2"
+          className="p-3.5 bg-red-50 border border-red-200 rounded-[14px] text-red-700 text-xs sm:text-sm flex items-center gap-2"
         >
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{saveError}</span>
@@ -135,22 +132,22 @@ export const AdminSettings: React.FC = () => {
       )}
 
       {savedSuccess && (
-        <div className="p-3.5 bg-[#EAF5EE] border border-[#B8DCC5] rounded-xl text-[#123D2A] text-xs sm:text-sm flex items-center gap-2">
+        <div className="p-3.5 bg-[#EAF5EE] border border-[#B8DCC5] rounded-[14px] text-[#123D2A] text-xs sm:text-sm flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#176B45] shrink-0" aria-hidden="true" />
           <span className="font-medium">Settings saved and synchronized to the storefront.</span>
         </div>
       )}
 
       {isLoading ? (
-        <div className="bg-[#FFFFFF] p-6 rounded-2xl border border-[#E2EAE5] space-y-4">
+        <div className="bg-[#FFFFFF] p-6 rounded-[20px] border border-[#E2EAE5] space-y-4">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 rounded-xl" />
+            <Skeleton key={i} className="h-12 rounded-[14px]" />
           ))}
         </div>
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="bg-[#FFFFFF] p-4 sm:p-6 rounded-2xl shadow-xs border border-[#E2EAE5] space-y-4 sm:space-y-5"
+          className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[20px] shadow-xs border border-[#E2EAE5] space-y-4 sm:space-y-5"
         >
           <Input
             label="Store Name"
@@ -215,6 +212,6 @@ export const AdminSettings: React.FC = () => {
           </div>
         </form>
       )}
-    </div>
+    </Shell>
   );
 };

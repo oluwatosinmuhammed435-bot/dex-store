@@ -30,8 +30,11 @@ import {
   Input,
   Select,
   Skeleton,
+  SectionHeader,
+  Shell,
   getAvailabilityBadgeVariant,
 } from '../../components/ui';
+import { Price } from '../../components/ui';
 
 type StatusTab = 'all' | 'published' | 'drafts';
 
@@ -284,34 +287,17 @@ export const AdminProducts: React.FC = () => {
   });
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#17231C] tracking-tight">
-              Products
-            </h1>
-            <Badge variant={hasLiveProducts ? 'success' : 'neutral'} dot>
-              {hasLiveProducts ? `${products.length} Live` : '0 Live Products'}
-            </Badge>
-          </div>
-          <p className="text-xs sm:text-sm text-[#5C6B62] mt-0.5">
-            Create, edit prices, manage stock, publish/unpublish, or remove products.
-          </p>
-        </div>
-
-        <Link
-          to={newProductHref}
-          className="inline-flex items-center justify-center gap-2 bg-[#176B45] hover:bg-[#123D2A] text-[#FFFFFF] font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xs min-h-[44px] w-full sm:w-auto dex-press"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Add New Product</span>
-        </Link>
-      </div>
+    <Shell maxWidth="xl">
+      <SectionHeader
+        eyebrow="Catalogue"
+        title="Products"
+        description="Create, edit prices, manage stock, publish/unpublish, or remove products."
+        ctaLabel="Add New Product"
+        ctaTo={newProductHref}
+      />
 
       {/* Filters & Status Tabs */}
-      <div className="bg-[#FFFFFF] p-3.5 sm:p-4 rounded-2xl border border-[#E2EAE5] shadow-xs space-y-3">
+      <div className="bg-[#FFFFFF] p-3.5 sm:p-4 rounded-[14px] border border-[#E2EAE5] shadow-xs space-y-3">
         {/* Status Pill Bar */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Filter by publish status">
           {([
@@ -341,7 +327,7 @@ export const AdminProducts: React.FC = () => {
               placeholder="Search by product name, SKU or category…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-3.5 py-2.5 bg-[#F7FAF8] border border-[#E2EAE5] rounded-xl focus:outline-none focus:border-[#176B45] text-xs sm:text-sm min-h-[44px]"
+              className="w-full pl-10 pr-3.5 py-2.5 bg-[#F7FAF8] border border-[#E2EAE5] rounded-[14px] focus:outline-none focus:border-[#176B45] text-xs sm:text-sm min-h-[44px]"
             />
           </div>
 
@@ -349,7 +335,7 @@ export const AdminProducts: React.FC = () => {
             <select
               value={activeCategory ? activeCategory.id : categoryFilter}
               onChange={(e) => handleCategoryFilterChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-[#F7FAF8] border border-[#E2EAE5] rounded-xl focus:outline-none focus:border-[#176B45] text-xs sm:text-sm min-h-[44px]"
+              className="w-full px-3.5 py-2.5 bg-[#F7FAF8] border border-[#E2EAE5] rounded-[14px] focus:outline-none focus:border-[#176B45] text-xs sm:text-sm min-h-[44px]"
               aria-label="Filter products by category"
             >
               <option value="">All Categories</option>
@@ -364,7 +350,7 @@ export const AdminProducts: React.FC = () => {
         </div>
 
         {activeCategory && (
-          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#EAF5EE] border border-[#C6E5D2] text-xs text-[#123D2A]">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] bg-[#EAF5EE] border border-[#C6E5D2] text-xs text-[#123D2A]">
             <span>
               Viewing products under <strong className="font-bold">{activeCategory.name}</strong>
             </span>
@@ -384,7 +370,7 @@ export const AdminProducts: React.FC = () => {
       {isLoading && (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, idx) => (
-            <Skeleton key={idx} className="h-28 rounded-2xl" />
+            <Skeleton key={idx} className="h-28 rounded-[20px]" />
           ))}
         </div>
       )}
@@ -397,10 +383,10 @@ export const AdminProducts: React.FC = () => {
             return (
               <div
                 key={product.id}
-                className="bg-[#FFFFFF] rounded-2xl border border-[#E2EAE5] shadow-xs p-3.5 space-y-3"
+                className="bg-[#FFFFFF] rounded-[20px] border border-[#E2EAE5] shadow-xs p-3.5 space-y-3"
               >
                 <div className="flex gap-3 items-start">
-                  <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#F7FAF8] border border-[#E2EAE5] shrink-0">
+                  <div className="w-20 h-20 rounded-[14px] overflow-hidden bg-[#F7FAF8] border border-[#E2EAE5] shrink-0">
                     <ProductImage
                       src={product.image}
                       alt={product.name}
@@ -445,7 +431,7 @@ export const AdminProducts: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openQuickEdit(product)}
-                    className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-[#EAF5EE] text-[#123D2A] border border-[#C6E5D2] text-[11px] font-semibold min-h-[40px] dex-press"
+                    className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[14px] bg-[#EAF5EE] text-[#123D2A] border border-[#C6E5D2] text-[11px] font-semibold min-h-[40px] dex-press"
                     title="Quick edit price, stock & status"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -454,7 +440,7 @@ export const AdminProducts: React.FC = () => {
 
                   <Link
                     to={`/admin/products/${product.id}/edit`}
-                    className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#E2EAE5] text-[#17231C] hover:bg-[#F7FAF8] text-[11px] font-semibold min-h-[40px] dex-press"
+                    className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[14px] border border-[#E2EAE5] text-[#17231C] hover:bg-[#F7FAF8] text-[11px] font-semibold min-h-[40px] dex-press"
                   >
                     <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Edit</span>
@@ -463,7 +449,7 @@ export const AdminProducts: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleTogglePublished(product)}
-                    className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#E2EAE5] text-[#5C6B62] hover:bg-[#F7FAF8] text-[11px] font-semibold min-h-[40px] dex-press"
+                    className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[14px] border border-[#E2EAE5] text-[#5C6B62] hover:bg-[#F7FAF8] text-[11px] font-semibold min-h-[40px] dex-press"
                     aria-label={isPublished ? `Unpublish ${product.name}` : `Publish ${product.name}`}
                   >
                     {isPublished ? (
@@ -477,7 +463,7 @@ export const AdminProducts: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(product)}
-                    className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold min-h-[40px] dex-press"
+                    className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[14px] bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold min-h-[40px] dex-press"
                     aria-label={`Delete ${product.name}`}
                   >
                     <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -489,7 +475,7 @@ export const AdminProducts: React.FC = () => {
           })}
 
           {filtered.length === 0 && (
-            <div className="bg-[#FFFFFF] rounded-2xl border border-[#E2EAE5] p-8 text-center space-y-3">
+            <div className="bg-[#FFFFFF] rounded-[20px] border border-[#E2EAE5] p-8 text-center space-y-3">
               <p className="text-sm font-bold text-[#17231C]">
                 {products.length === 0 ? 'No live products added yet' : 'No products found'}
               </p>
@@ -502,7 +488,7 @@ export const AdminProducts: React.FC = () => {
                 <div className="pt-1">
                   <Link
                     to={newProductHref}
-                    className="inline-flex items-center justify-center gap-2 bg-[#176B45] hover:bg-[#123D2A] text-[#FFFFFF] font-semibold text-xs px-4 py-2.5 rounded-xl min-h-[40px] dex-press"
+                    className="inline-flex items-center justify-center gap-2 bg-[#176B45] hover:bg-[#123D2A] text-[#FFFFFF] font-semibold text-xs px-4 py-2.5 rounded-[14px] min-h-[40px] dex-press"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     <span>
@@ -520,7 +506,7 @@ export const AdminProducts: React.FC = () => {
 
       {/* DESKTOP TABLE VIEW (lg+) */}
       {!isLoading && (
-        <div className="hidden lg:block overflow-hidden rounded-2xl border border-[#E2EAE5] bg-[#FFFFFF] shadow-xs">
+        <div className="hidden lg:block overflow-hidden rounded-[20px] border border-[#E2EAE5] bg-[#FFFFFF] shadow-xs">
           <table className="min-w-full divide-y divide-[#E2EAE5]">
             <thead className="bg-[#F7FAF8]">
               <tr>
@@ -551,7 +537,7 @@ export const AdminProducts: React.FC = () => {
                   <tr key={product.id} className="hover:bg-[#F7FAF8]/70 transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="h-11 w-11 rounded-xl overflow-hidden bg-[#F7FAF8] border border-[#E2EAE5] shrink-0">
+                        <div className="h-11 w-11 rounded-[14px] overflow-hidden bg-[#F7FAF8] border border-[#E2EAE5] shrink-0">
                           <ProductImage
                             src={product.image}
                             alt={product.name}
@@ -603,14 +589,14 @@ export const AdminProducts: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openQuickEdit(product)}
-                          className="p-2 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-lg transition-colors"
+                          className="p-2 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-[10px] transition-colors"
                           title="Quick edit price & stock"
                         >
                           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                         </button>
                         <Link
                           to={`/admin/products/${product.id}/edit`}
-                          className="p-2 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-lg transition-colors"
+                          className="p-2 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-[10px] transition-colors"
                           title="Full edit"
                         >
                           <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -618,7 +604,7 @@ export const AdminProducts: React.FC = () => {
                         <Link
                           to={`/product/${product.slug}`}
                           target="_blank"
-                          className="p-2 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-lg transition-colors"
+                          className="p-2 text-[#5C6B62] hover:text-[#176B45] hover:bg-[#EAF5EE] rounded-[10px] transition-colors"
                           title="Preview on storefront"
                         >
                           <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -626,7 +612,7 @@ export const AdminProducts: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(product)}
-                          className="p-2 text-[#7B8A80] hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                          className="p-2 text-[#7B8A80] hover:text-red-700 hover:bg-red-50 rounded-[10px] transition-colors"
                           title="Delete product"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -649,7 +635,7 @@ export const AdminProducts: React.FC = () => {
                       <div>
                         <Link
                           to={newProductHref}
-                          className="inline-flex items-center justify-center gap-2 bg-[#176B45] hover:bg-[#123D2A] text-[#FFFFFF] font-semibold text-xs px-4 py-2 rounded-xl min-h-[38px] dex-press"
+                          className="inline-flex items-center justify-center gap-2 bg-[#176B45] hover:bg-[#123D2A] text-[#FFFFFF] font-semibold text-xs px-4 py-2 rounded-[14px] min-h-[38px] dex-press"
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>
@@ -761,7 +747,6 @@ export const AdminProducts: React.FC = () => {
               </Button>
               <Button type="submit" variant="primary" isLoading={isSavingQuickEdit}>
                 Save Changes
-
               </Button>
             </div>
           </div>
@@ -789,6 +774,6 @@ export const AdminProducts: React.FC = () => {
           </div>
         </div>
       </BottomSheetModal>
-    </div>
+    </Shell>
   );
 };

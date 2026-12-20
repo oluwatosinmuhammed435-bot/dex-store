@@ -26,7 +26,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Button, Input, Select, Textarea } from '../../components/ui';
+import { Button, Input, Select, Textarea, SectionHeader, Shell } from '../../components/ui';
+import { Price } from '../../components/ui';
 
 interface ExtraGalleryItem {
   id: string;
@@ -667,26 +668,18 @@ export const AdminProductForm: React.FC = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
-      <header className="flex items-center gap-3">
-        <Link
-          to={backToProductsUrl}
-          className="p-2 rounded-xl text-[#5C6B62] hover:text-[#123D2A] hover:bg-[#EAF5EE] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 dex-press"
-          aria-label="Back to Products"
-        >
-          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#17231C] tracking-tight">
-            {isEditMode ? 'Edit Product' : 'Add New Product'}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#5C6B62]">
-            {isEditMode
-              ? 'Update pricing, stock, description, specs, or upload a replacement photo'
-              : 'Configure product details with automatic WebP image compression'}
-          </p>
-        </div>
-      </header>
+    <Shell maxWidth="xl">
+      <SectionHeader
+        eyebrow="Catalogue"
+        title={isEditMode ? 'Edit Product' : 'Add New Product'}
+        description={
+          isEditMode
+            ? 'Update pricing, stock, description, specs, or upload a replacement photo'
+            : 'Configure product details with automatic WebP image compression'
+        }
+        ctaLabel="Back to Products"
+        ctaTo={backToProductsUrl}
+      />
 
       {saveError && (
         <div
@@ -1155,6 +1148,6 @@ export const AdminProductForm: React.FC = () => {
           </Button>
         </div>
       </form>
-    </div>
+    </Shell>
   );
 };

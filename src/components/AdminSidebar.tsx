@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { dexColors, dexRadius } from '../design-system/tokens';
 
 interface AdminSidebarProps {
   isOpen: boolean;
@@ -30,11 +31,10 @@ const NavItem: React.FC<{
     end={end}
     onClick={onClick}
     className={({ isActive }) =>
-      `flex items-center gap-3 py-2.5 px-3.5 rounded-xl text-sm font-medium transition-colors min-h-[44px] dex-press ${isActive
-        ? 'bg-[#EAF5EE] text-[#123D2A] font-semibold border border-[#C6E5D2] shadow-2xs'
-        : 'text-[#5C6B62] hover:bg-[#F7FAF8] hover:text-[#17231C] border border-transparent'
-      }`
-    }
+      `flex items-center gap-3 py-2.5 px-3.5 rounded-[${dexRadius.lg}] text-sm font-medium transition-colors min-h-[44px] dex-press ${isActive
+        ? `bg-[${dexColors.pale}] text-[${dexColors.forest}] font-semibold border border-[${dexColors.sage}] shadow-xs`
+        : `text-[${dexColors.textSecondary}] hover:bg-[${dexColors.surfaceMuted}] hover:text-[${dexColors.textPrimary}] border border-transparent`
+      }`}
   >
     <span className="shrink-0">{icon}</span>
     <span className="truncate">{label}</span>

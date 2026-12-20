@@ -53,8 +53,8 @@ function validateProductInput(input: {
 }
 
 test('generateSlug produces URL-safe lowercase slug with unique suffix', () => {
-  const slug = generateSlug('Toyota Corolla Projector Headlamp (2020-2023)', 'k9x2d');
-  assert.equal(slug, 'toyota-corolla-projector-headlamp-2020-2023-k9x2d');
+  const slug = generateSlug('Structured Leather Tote Bag', 'k9x2d');
+  assert.equal(slug, 'structured-leather-tote-bag-k9x2d');
 });
 
 test('generateSlug handles special characters and edge-case empty string', () => {
@@ -63,8 +63,8 @@ test('generateSlug handles special characters and edge-case empty string', () =>
 });
 
 test('generateReference generates standardized SKU reference', () => {
-  const ref = generateReference('Brembo Brake Rotors', 5521);
-  assert.equal(ref, 'DEX-BRE-5521');
+  const ref = generateReference('Full-Grain Leather Satchel', 5521);
+  assert.equal(ref, 'DEX-FUL-5521');
 });
 
 test('validateProductInput detects missing name', () => {
@@ -72,7 +72,7 @@ test('validateProductInput detects missing name', () => {
     name: '   ',
     price: '15000',
     stock: '10',
-    category: 'Car Parts',
+    category: 'Bags & Accessories',
     hasImage: true,
     isOptimizing: false,
   });
@@ -85,7 +85,7 @@ test('validateProductInput detects negative price', () => {
     name: 'Oil Filter',
     price: '-500',
     stock: '10',
-    category: 'Car Parts',
+    category: 'Bags & Accessories',
     hasImage: true,
     isOptimizing: false,
   });
@@ -98,7 +98,7 @@ test('validateProductInput detects fractional stock', () => {
     name: 'Oil Filter',
     price: '5000',
     stock: '10.5',
-    category: 'Car Parts',
+    category: 'Bags & Accessories',
     hasImage: true,
     isOptimizing: false,
   });
@@ -111,7 +111,7 @@ test('validateProductInput detects missing image', () => {
     name: 'Oil Filter',
     price: '5000',
     stock: '10',
-    category: 'Car Parts',
+    category: 'Bags & Accessories',
     hasImage: false,
     isOptimizing: false,
   });
@@ -124,7 +124,7 @@ test('validateProductInput accepts valid input', () => {
     name: 'High Performance Spark Plugs',
     price: '24000',
     stock: '50',
-    category: 'Car Parts',
+    category: 'Bags & Accessories',
     hasImage: true,
     isOptimizing: false,
   });
@@ -133,7 +133,7 @@ test('validateProductInput accepts valid input', () => {
 });
 
 test('storage path and gallery construction adheres to live DEX STORES text[] schema', () => {
-  const slug = 'toyota-corolla-headlamp-k9x2d';
+  const slug = 'womens-leather-tote-bag-k9x2d';
   const timestamp = 1794933000000;
   const storageBase = `products/${slug}-${timestamp}`;
 
@@ -162,14 +162,14 @@ test('storage path and gallery construction adheres to live DEX STORES text[] sc
 
 test('product insert payload strictly conforms to live database schema without nonexistent columns', () => {
   const mockFormData = {
-    name: 'Toyota Corolla Headlamp',
-    slug: 'toyota-corolla-headlamp-k9x2d',
-    reference: 'DEX-TOY-4819',
+    name: 'Structured Leather Tote Bag',
+    slug: 'womens-leather-tote-bag-k9x2d',
+    reference: 'DEX-TOT-4819',
     categoryId: '11111111-2222-3333-4444-555555555555',
     price: 185000,
     stock: 15,
     featured: true,
-    description: 'High quality OEM replacement headlamp',
+    description: 'Structured leather tote with interior zip pocket and detachable shoulder strap.',
     imageUrl: 'https://example.supabase.co/storage/v1/object/public/product-images/products/test/card.webp',
     galleryUrls: [
       'https://example.supabase.co/storage/v1/object/public/product-images/products/test/full.webp',
@@ -195,15 +195,15 @@ test('product insert payload strictly conforms to live database schema without n
   };
 
   // Confirm exact live columns are present and correctly typed
-  assert.equal(productRow.name, 'Toyota Corolla Headlamp');
-  assert.equal(productRow.slug, 'toyota-corolla-headlamp-k9x2d');
-  assert.equal(productRow.reference, 'DEX-TOY-4819');
+  assert.equal(productRow.name, 'Structured Leather Tote Bag');
+  assert.equal(productRow.slug, 'womens-leather-tote-bag-k9x2d');
+  assert.equal(productRow.reference, 'DEX-TOT-4819');
   assert.equal(productRow.category_id, '11111111-2222-3333-4444-555555555555');
   assert.equal(productRow.price_ngn, 185000);
   assert.equal(productRow.stock_quantity, 15);
   assert.equal(productRow.availability, 'In Stock');
   assert.equal(productRow.featured, true);
-  assert.equal(productRow.description, 'High quality OEM replacement headlamp');
+  assert.equal(productRow.description, 'Structured leather tote with interior zip pocket and detachable shoulder strap.');
   assert.equal(productRow.image_url, 'https://example.supabase.co/storage/v1/object/public/product-images/products/test/card.webp');
   assert.ok(Array.isArray(productRow.gallery));
   assert.ok(productRow.gallery.every((item: any) => typeof item === 'string'));

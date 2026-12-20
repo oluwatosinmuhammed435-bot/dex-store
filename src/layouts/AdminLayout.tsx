@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import AdminSidebar from '../components/AdminSidebar';
 import AdminTopNav from '../components/AdminTopNav';
+import { dexColors } from '../design-system/tokens';
 
 /**
  * Shell layout for protected DEX STORES administrator views.
@@ -13,7 +14,7 @@ export const AdminLayout: React.FC = () => {
   const { pathname } = useLocation();
 
   return (
-    <div className="min-h-dvh bg-[#F7FAF8] text-[#17231C] flex flex-col lg:flex-row antialiased">
+    <div className={`min-h-dvh bg-[${dexColors.surfaceMuted}] text-[${dexColors.textPrimary}] flex flex-col lg:flex-row antialiased`}>
       {/* Unified Admin Sidebar (Desktop fixed rail + Mobile slide drawer) */}
       <AdminSidebar
         isOpen={isMobileDrawerOpen}
