@@ -19,7 +19,7 @@ interface ProductCardProps {
   onQuickView?: (product: Product) => void;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
+const ProductCardInner: React.FC<ProductCardProps> = ({
   product,
   compact = false,
   onQuickView,
@@ -225,3 +225,5 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     </article>
   );
 };
+
+export const ProductCard = React.memo(ProductCardInner);

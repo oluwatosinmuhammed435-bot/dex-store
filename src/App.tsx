@@ -12,10 +12,9 @@ import { RouteLoadingState, RouteErrorBoundary } from './components/ui';
 import { PageTransition } from './components/ui/PageTransition';
 import { shellTransition } from './design-system/motion';
 
-// Storefront pages — lazy-loaded for route-based code splitting
-const HomePage = React.lazy(() =>
-  import('./pages/HomePage').then((mod) => ({ default: mod.HomePage }))
-);
+// Storefront pages — HomePage is eager-loaded for fast LCP;
+// remaining pages are lazy-loaded for route-based code splitting
+import { HomePage } from './pages/HomePage';
 const CataloguePage = React.lazy(() =>
   import('./pages/CataloguePage').then((mod) => ({ default: mod.CataloguePage }))
 );

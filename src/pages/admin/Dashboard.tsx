@@ -116,7 +116,7 @@ export const AdminDashboard: React.FC = () => {
     .slice(0, 4);
 
   return (
-    <Shell maxWidth="xl">
+    <Shell maxWidth="xxl">
       <SectionHeader
         eyebrow="Dashboard"
         title="Overview"

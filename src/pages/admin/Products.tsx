@@ -287,7 +287,7 @@ export const AdminProducts: React.FC = () => {
   });
 
   return (
-    <Shell maxWidth="xl">
+    <Shell maxWidth="xxl">
       <SectionHeader
         eyebrow="Catalogue"
         title="Products"

@@ -128,10 +128,9 @@ export const CartDrawer: React.FC = () => {
                         {items.map(({ product, quantity }) => (
                           <motion.li
                             key={product.id}
-                            layout
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, x: 24, height: 0 }}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8 }}
                             transition={{ duration: 0.2 }}
                             className="py-3.5 flex gap-3.5 items-start"
                           >

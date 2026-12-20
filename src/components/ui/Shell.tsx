@@ -8,7 +8,7 @@ export interface ShellProps {
    * Maximum width of the content container.
    * Defaults to 1200px matching the existing layout convention.
    */
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'full';
 }
 
 /**
@@ -24,6 +24,7 @@ const MAX_WIDTH_CLASSES: Record<string, string> = {
   md: 'max-w-md',
   lg: 'max-w-lg',
   xl: 'max-w-[1200px]',
+  xxl: 'max-w-[1600px]',
   full: '',
 };
 

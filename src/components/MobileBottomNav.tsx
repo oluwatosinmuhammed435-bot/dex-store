@@ -3,8 +3,8 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Home, LayoutGrid, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { dexColors, dexRadius, dexZIndex } from '../design-system/tokens';
-import { bottomNavPill, pressFeedback } from '../design-system/motion';
+import { dexRadius, dexZIndex } from '../design-system/tokens';
+import { pressFeedback } from '../design-system/motion';
 
 /**
  * App-like Mobile Bottom Navigation Bar (< md screens).
@@ -39,13 +39,10 @@ export const MobileBottomNav: React.FC = () => {
             >
               {active && !isCartDrawerOpen && (
                 <motion.span
-                  layoutId="mobile-bottom-tab-pill"
-                  variants={bottomNavPill}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
                   transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                  className="absolute inset-x-2 top-1 bottom-1 rounded-[${dexRadius.lg}] bg-[var(--dex-pale)] border border-[var(--dex-mint)]"
+                  className="absolute inset-x-2 top-1 bottom-1 rounded-[${dexRadius.lg}] bg-[var(--dex-pale)] border border-[var(--dex-mint)] origin-[left_center]"
                   aria-hidden="true"
                 />
               )}
@@ -71,13 +68,10 @@ export const MobileBottomNav: React.FC = () => {
         >
           {(isCartDrawerOpen || pathname === '/cart') && (
             <motion.span
-              layoutId="mobile-bottom-tab-pill"
-              variants={bottomNavPill}
-              initial="initial"
-              animate="animate"
-              exit="exit"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
               transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-              className="absolute inset-x-2 top-1 bottom-1 rounded-[${dexRadius.lg}] bg-[var(--dex-pale)] border border-[var(--dex-mint)]"
+              className="absolute inset-x-2 top-1 bottom-1 rounded-[${dexRadius.lg}] bg-[var(--dex-pale)] border border-[var(--dex-mint)] origin-[left_center]"
               aria-hidden="true"
             />
           )}

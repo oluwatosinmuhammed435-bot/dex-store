@@ -114,7 +114,7 @@ export const AdminSettings: React.FC = () => {
   };
 
   return (
-    <Shell maxWidth="xl">
+    <Shell maxWidth="xxl">
       <SectionHeader
         eyebrow="Settings"
         title="Store Settings"

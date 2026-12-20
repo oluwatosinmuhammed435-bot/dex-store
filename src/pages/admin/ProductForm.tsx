@@ -4,6 +4,8 @@ import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { type AvailabilityStatus } from '../../data/storeData';
 import {
   compressImage,
+  calculateCompression,
+  validateImageFile,
   generateResponsiveImageVariants,
   ResponsiveImagePackage,
 } from '../../utils/imageOptimizer';
@@ -195,6 +197,16 @@ export const AdminProductForm: React.FC = () => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+
+    // Validate file type, size and animated format before processing
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setOptimizationError(validationError);
+      setRawImageFile(null);
+      setOptimizedPackage(null);
+      setIsOptimizing(false);
+      return;
+    }
 
     if (previewUrl && previewUrl.startsWith('blob:')) {
       URL.revokeObjectURL(previewUrl);
@@ -668,7 +680,7 @@ export const AdminProductForm: React.FC = () => {
   }
 
   return (
-    <Shell maxWidth="xl">
+    <Shell maxWidth="xxl">
       <SectionHeader
         eyebrow="Catalogue"
         title={isEditMode ? 'Edit Product' : 'Add New Product'}
@@ -921,40 +933,84 @@ export const AdminProductForm: React.FC = () => {
               {optimizedPackage && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   <div className="p-2.5 bg-[#F7FAF8] rounded-xl border border-[#E2EAE5]">
-                    <span className="font-bold text-[#123D2A] block text-[11px]">1. Thumb (200px)</span>
+                    <span className="font-bold text-[#123D2A] block text-[11px]">
+                      1. Thumb (200px)
+                    </span>
                     <span className="text-[#5C6B62]">
                       {optimizedPackage.thumbnail.width}×{optimizedPackage.thumbnail.height}
                     </span>
                     <span className="block font-mono-num text-[#0E3021] font-semibold">
                       {formatBytes(optimizedPackage.thumbnail.sizeBytes)}
                     </span>
+                    {optimizedPackage.originalSizeBytes > 0 && (
+                      <span className="block text-[10px] text-[#176B45] font-semibold mt-0.5">
+                        {Math.round(
+                          ((optimizedPackage.originalSizeBytes - optimizedPackage.thumbnail.sizeBytes) /
+                            optimizedPackage.originalSizeBytes) *
+                            100
+                        )}% smaller
+                      </span>
+                    )}
                   </div>
                   <div className="p-2.5 bg-[#EAF5EE]/70 rounded-xl border border-[#B8DCC5]">
-                    <span className="font-bold text-[#176B45] block text-[11px]">2. Card (400px)</span>
+                    <span className="font-bold text-[#176B45] block text-[11px]">
+                      2. Card (400px)
+                    </span>
                     <span className="text-[#5C6B62]">
                       {optimizedPackage.card.width}×{optimizedPackage.card.height}
                     </span>
                     <span className="block font-mono-num text-[#0E3021] font-semibold">
                       {formatBytes(optimizedPackage.card.sizeBytes)}
                     </span>
+                    {optimizedPackage.originalSizeBytes > 0 && (
+                      <span className="block text-[10px] text-[#176B45] font-semibold mt-0.5">
+                        {Math.round(
+                          ((optimizedPackage.originalSizeBytes - optimizedPackage.card.sizeBytes) /
+                            optimizedPackage.originalSizeBytes) *
+                            100
+                        )}% smaller
+                      </span>
+                    )}
                   </div>
                   <div className="p-2.5 bg-[#F7FAF8] rounded-xl border border-[#E2EAE5]">
-                    <span className="font-bold text-[#123D2A] block text-[11px]">3. Detail (800px)</span>
+                    <span className="font-bold text-[#123D2A] block text-[11px]">
+                      3. Detail (800px)
+                    </span>
                     <span className="text-[#5C6B62]">
                       {optimizedPackage.detail.width}×{optimizedPackage.detail.height}
                     </span>
                     <span className="block font-mono-num text-[#0E3021] font-semibold">
                       {formatBytes(optimizedPackage.detail.sizeBytes)}
                     </span>
+                    {optimizedPackage.originalSizeBytes > 0 && (
+                      <span className="block text-[10px] text-[#176B45] font-semibold mt-0.5">
+                        {Math.round(
+                          ((optimizedPackage.originalSizeBytes - optimizedPackage.detail.sizeBytes) /
+                            optimizedPackage.originalSizeBytes) *
+                            100
+                        )}% smaller
+                      </span>
+                    )}
                   </div>
                   <div className="p-2.5 bg-[#F7FAF8] rounded-xl border border-[#E2EAE5]">
-                    <span className="font-bold text-[#123D2A] block text-[11px]">4. Full (1200px)</span>
+                    <span className="font-bold text-[#123D2A] block text-[11px]">
+                      4. Full (1200px)
+                    </span>
                     <span className="text-[#5C6B62]">
                       {optimizedPackage.full.width}×{optimizedPackage.full.height}
                     </span>
                     <span className="block font-mono-num text-[#0E3021] font-semibold">
                       {formatBytes(optimizedPackage.full.sizeBytes)}
                     </span>
+                    {optimizedPackage.originalSizeBytes > 0 && (
+                      <span className="block text-[10px] text-[#176B45] font-semibold mt-0.5">
+                        {Math.round(
+                          ((optimizedPackage.originalSizeBytes - optimizedPackage.full.sizeBytes) /
+                            optimizedPackage.originalSizeBytes) *
+                            100
+                        )}% smaller
+                      </span>
+                    )}
                   </div>
                 </div>
               )}

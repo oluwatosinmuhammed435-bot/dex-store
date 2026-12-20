@@ -12,7 +12,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { compressImage } from '../../utils/imageOptimizer';
+import { compressImage, validateImageFile } from '../../utils/imageOptimizer';
 import { extractStorageObjectPath } from '../../utils/productService';
 import { ProductImage } from '../../components/ProductImage';
 import { useStoreData } from '../../context/StoreDataContext';
@@ -162,6 +162,17 @@ export const AdminCategories: React.FC = () => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+
+    // Validate file type, size and animated format before processing
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setSelectedImageFile(null);
+      setOptimizedBlob(null);
+      setImagePreviewUrl(null);
+      setFormError(validationError);
+      setIsCompressingImage(false);
+      return;
+    }
 
     setFormError(null);
     setIsCompressingImage(true);
@@ -384,7 +395,7 @@ export const AdminCategories: React.FC = () => {
   };
 
   return (
-    <Shell maxWidth="xl">
+    <Shell maxWidth="xxl">
       <SectionHeader
         eyebrow="Departments"
         title="Categories"

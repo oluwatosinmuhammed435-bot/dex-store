@@ -10,7 +10,7 @@ interface CategoryCardProps {
   productCount: number;
 }
 
-export const CategoryCard: React.FC<CategoryCardProps> = ({ category, productCount }) => {
+const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, productCount }) => {
   return (
     <article className="group flex flex-col bg-[#FFFFFF] border border-[#E2EAE5] rounded-2xl overflow-hidden shadow-xs dex-card-interactive">
       <Link
@@ -66,3 +66,5 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, productCou
     </article>
   );
 };
+
+export const CategoryCard = React.memo(CategoryCardInner);

@@ -5,9 +5,8 @@ import { Menu, MessageCircle, Search, ShoppingCart, X } from 'lucide-react';
 import { buildWhatsAppGeneralUrl, formatNaira } from '../utils/catalogue';
 import { useCart } from '../context/CartContext';
 import { useStoreData } from '../context/StoreDataContext';
-import { dexColors, dexRadius, dexTransition, dexZIndex } from '../design-system/tokens';
+import { dexRadius, dexTransition, dexZIndex } from '../design-system/tokens';
 import { dexText } from '../design-system/typography';
-import { backdropFade } from '../design-system/motion';
 
 export const Navbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -56,7 +55,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <header
-      className={`sticky top-0 z-[${dexZIndex.sticky}] bg-[var(--dex-white)]/90 backdrop-blur-md border-b border-[var(--dex-border)] shadow-xs`}
+      className={`fixed top-0 left-0 right-0 z-[${dexZIndex.sticky}] bg-[var(--dex-white)]/90 backdrop-blur-md border-b border-[var(--dex-border)] shadow-xs`}
     >
       <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 lg:h-20 flex items-center justify-between gap-3 sm:gap-8">
         {/* Zone 1: Brand Wordmark */}
@@ -98,9 +97,10 @@ export const Navbar: React.FC = () => {
                   <span>{item.label}</span>
                   {isActive && (
                     <motion.span
-                      layoutId="desktop-nav-underline"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
                       transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                      className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--dex-brand)] rounded-full"
+                      className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--dex-brand)] rounded-full origin-[left_center]"
                     />
                   )}
                 </>

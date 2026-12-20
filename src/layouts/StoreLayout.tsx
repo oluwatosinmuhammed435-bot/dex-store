@@ -19,7 +19,7 @@ export const StoreLayout: React.FC = () => {
     <div className="min-h-dvh flex flex-col bg-[var(--dex-white)] text-[var(--dex-text-primary)]">
       <Navbar />
       <CartDrawer />
-      <main className="flex-1">
+      <main className="flex-1 pt-16 sm:pt-20 lg:pt-20">
         <PageTransition location={location} variant="shell">
           <Outlet />
         </PageTransition>
